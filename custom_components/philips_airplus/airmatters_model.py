@@ -29,6 +29,10 @@ _SUPPORTED = {
         "AC3210/": "Philips PureProtect 3200 Series",
         "AC3220/": "Philips PureProtect 3200i",
         "AC3221/": "Philips PureProtect 3200i",
+        # Issue #24: the Air+ account reports AC3420/10 as type Unicorn. Experimental: the
+        # 3200i register layout is assumed until diagnostics from a real device confirm it.
+        "AC3420/": "Philips PureProtect Water",
+        "AC3421/": "Philips PureProtect Water",
     },
     "Cobra": {"AC2221/": "Philips PureProtect Quiet 2200 Series"},
 }
