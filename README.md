@@ -9,7 +9,7 @@
 
 Fork of [ShorMeneses/philips-airplus-homeassistant](https://github.com/ShorMeneses/philips-airplus-homeassistant),
 with additional device support and a separate Air+ cloud connection for
-**PureProtect 3200 Series (AC3210/12), 3200i (AC3220/10 / AC3221)** and **AC2221/13** (PureProtect Quiet 2200 Series).
+**PureProtect 3200 Series (AC3210/12), 3200i (AC3220/10 / AC3221)**, experimentally **PureProtect Water (AC3420/10, AC3421/13)** and **AC2221/13** (PureProtect Quiet 2200 Series).
 
 ## Why two connection paths?
 
