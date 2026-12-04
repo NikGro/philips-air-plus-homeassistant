@@ -34,7 +34,7 @@ setup; no packet capture, PC app or DevTools is required for email login.
 
 1. Add `https://github.com/NikGro/philips-air-plus-homeassistant` in HACS as a
    custom repository, category **Integration**.
-2. Install/update **Philips Air+** to [v1.1.9](https://github.com/NikGro/philips-air-plus-homeassistant/releases/tag/v1.1.9)
+2. Install/update **Philips Air+** to [v1.2.0](https://github.com/NikGro/philips-air-plus-homeassistant/releases/tag/v1.2.0)
    and restart Home Assistant.
 3. Open **Settings → Devices & services → Add integration → Philips Air+**.
 4. Choose the device-specific option above, enter your Philips account email
@@ -103,15 +103,16 @@ The exact Google Home server interface and a firmware download are not establish
 
 ## Development and credits
 
-CI runs 85 protocol/integration tests with Home Assistant 2026.10.1 and 10 offline
+CI runs 103 protocol/integration tests with Home Assistant 2026.10.1 and 10 offline
 diagnostic tests, plus the PowerShell self-test. DaConnect regressions include
 real Paho threads connected only to a loopback MQTT fixture; other tests use
 synthetic identifiers and mock transports. They do not control a real purifier.
-See [v1.2.0 beta notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
+See [v1.2.0 notes](docs/release-notes-v1.2.0.md), [v1.2.0 beta 1 notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
 
 Thanks to **@ShorMeneses** for the original integration, **@vraptunovich** for
 AC1715/10 support, **@autowert66** for finding and fixing the DaConnect 403
-([PR #15](https://github.com/NikGro/philips-air-plus-homeassistant/pull/15)),
+([PR #15](https://github.com/NikGro/philips-air-plus-homeassistant/pull/15)) and for the retry-on-outage fix
+([PR #20](https://github.com/NikGro/philips-air-plus-homeassistant/pull/20)),
 **@hencar74** for the AC2221 report and tests
 ([#16](https://github.com/NikGro/philips-air-plus-homeassistant/issues/16)),
 **@mitri111** for the PureProtect Water report and for volunteering to test
