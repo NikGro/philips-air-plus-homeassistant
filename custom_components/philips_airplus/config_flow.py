@@ -18,7 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .auth import PhilipsAirplusAuth, PhilipsAirplusOAuth2Implementation
 from .api import PhilipsAirplusAPIClient, PhilipsAirplusAPIError, PhilipsAirplusDevice
 from .email_auth import EmailOTPAuth, EmailOTPAuthError
-from .airmatters import AirCloudClient, AirCloudError, AirCloudAuthError, AirCloudOTP, load_signing_key
+from .airmatters import describe_unsupported, AirCloudClient, AirCloudError, AirCloudAuthError, AirCloudOTP, load_signing_key
 from .airmatters_model import model_config as cloud_model_config
 from .const import (
     AUTH_MODE_OAUTH,
@@ -286,14 +286,26 @@ class PhilipsAirplusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     records = await client.devices()
                     self._cloud_uid = uid
                     self._devices = []
+                    rejected = []
                     for record in records:
                         info = record["device_info"]
                         if cloud_model_config(info.get("modelid", ""), info.get("type", "")):
                             self._devices.append(PhilipsAirplusDevice({
                                 "uuid": record["device_id"], "name": info.get("name") or "Philips purifier",
                                 "type": info["type"], "model": info["modelid"]}))
+                        else:
+                            rejected.append(describe_unsupported(info))
+                    if rejected:
+                        # Only cloud type and model: no account data, names or device IDs.
+                        _LOGGER.warning(
+                            "Air+ cloud device(s) not supported: %s. Please include these values "
+                            "in a bug report: https://github.com/NikGro/philips-air-plus-homeassistant/issues",
+                            "; ".join(rejected))
                     if not self._devices:
-                        return self.async_abort(reason="no_devices" if not records else "unsupported_model")
+                        if not records:
+                            return self.async_abort(reason="no_devices")
+                        return self.async_abort(reason="unsupported_model",
+                                                description_placeholders={"devices": ", ".join(rejected)})
                     if self._reauth_entry:
                         target = self._reauth_entry.data.get(CONF_DEVICE_UUID)
                         index = next((index for index, device in enumerate(self._devices) if device.uuid == target), None)

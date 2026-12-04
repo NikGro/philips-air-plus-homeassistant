@@ -73,6 +73,10 @@ sensor values with the official app. The new Air+ option currently supports
 Unicorn AC32xx and Cobra AC2221 devices; an unsupported-model result there does not disprove the
 AC1715 mapping. Filter resets are not needed for testing.
 
+**Debug mode (v1.2.0 and newer):**
+- **Unsupported model:** If the Air+ cloud setup says the model is not supported, the message and the Home Assistant log (warning level) now list the model and cloud type your account reports, for example `AC3421/13 (type Water)`. Copy that line into your issue. Only these two values are shown; no names, IDs or account data.
+- **Diagnostics file:** After setup, open the device (or **Settings → Devices & services → Philips Air+ → ⋮**) and choose **Download diagnostics**. The file contains versions, setup option, cloud type, model, connection state and the device's register values. Account data, device IDs, tokens, keys, e-mail addresses, serials, MAC/IP addresses and Wi-Fi names are redacted. Please still skim it before posting.
+
 When reporting a problem, include the integration/HA versions, selected setup
 option, exact error, and whether the device is missing from discovery, has no
 entities, or has incorrect/unavailable values. For a short reproduction, set these
@@ -99,17 +103,19 @@ The exact Google Home server interface and a firmware download are not establish
 
 ## Development and credits
 
-CI runs 80 protocol/integration tests with Home Assistant 2026.10.1 and 10 offline
+CI runs 85 protocol/integration tests with Home Assistant 2026.10.1 and 10 offline
 diagnostic tests, plus the PowerShell self-test. DaConnect regressions include
 real Paho threads connected only to a loopback MQTT fixture; other tests use
 synthetic identifiers and mock transports. They do not control a real purifier.
-See [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
+See [v1.2.0 beta notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
 
 Thanks to **@ShorMeneses** for the original integration, **@vraptunovich** for
 AC1715/10 support, **@autowert66** for finding and fixing the DaConnect 403
 ([PR #15](https://github.com/NikGro/philips-air-plus-homeassistant/pull/15)),
 **@hencar74** for the AC2221 report and tests
 ([#16](https://github.com/NikGro/philips-air-plus-homeassistant/issues/16)),
+**@mitri111** for the PureProtect Water report and for volunteering to test
+([#24](https://github.com/NikGro/philips-air-plus-homeassistant/issues/24)),
 **@anschuetz** for the AC3210/12 report and test
 ([#21](https://github.com/NikGro/philips-air-plus-homeassistant/issues/21)),
 **@Luke2105-Loft59** for the long-running AC1715/10 test reports and the DST and deprecation finds
