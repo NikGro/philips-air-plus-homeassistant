@@ -13,11 +13,12 @@ _UNICORN = {
               "Speed1": 1, "Speed2": 2, "Speed3": 3, "Speed4": 4, "Speed5": 5},
     "properties": {"power": "D03102", "mode": "D0310C", "fan_level": "D0310D",
                    "pm25": "D03221", "allergen_index": "D03120",
+                   "humidity": "D03125", "temperature": "D03224",
                    "filter_clean_nominal": "D05207", "filter_clean_remaining": "D0520D",
                    "filter_replace_nominal": "D05408", "filter_replace_remaining": "D0540E"},
-    "sensors": ["pm25", "allergen_index", "fan_level", "filter_clean_percentage",
-                "filter_clean_hours_remaining", "filter_replace_percentage",
-                "filter_replace_hours_remaining"],
+    "sensors": ["pm25", "allergen_index", "fan_level", "humidity", "temperature",
+                "filter_clean_percentage", "filter_clean_hours_remaining",
+                "filter_replace_percentage", "filter_replace_hours_remaining"],
     # Reset commands are not verified for this backend; do not guess lifetimes.
     "buttons": [], "switches": [],
 }
