@@ -81,7 +81,7 @@
       "reauth_successful": "Erneute Authentifizierung erfolgreich.",
       "wrong_account": "Bitte mit dem ursprünglichen Philips-Konto anmelden.",
       "no_devices": "In diesem Air+-Konto sind keine Geräte verknüpft.",
-      "unsupported_model": "Dieses Modell wird vom neuen Air+-Cloud-Weg noch nicht unterstützt.",
+      "unsupported_model": "Dieses Modell wird vom neuen Air+-Cloud-Weg noch nicht unterstützt. Ihr Air+-Konto meldet: {devices}. Bitte geben Sie diese Werte in Ihrem GitHub-Issue an.",
       "device_not_found": "Das eingerichtete Gerät ist nicht mehr mit diesem Konto verknüpft.",
       "invalid_device": "Ungültige Geräteauswahl."
     }

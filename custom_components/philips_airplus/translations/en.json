@@ -81,7 +81,7 @@
       "reauth_successful": "Re-authentication successful.",
       "wrong_account": "Sign in with the original Philips account.",
       "no_devices": "No devices are linked to this Air+ account.",
-      "unsupported_model": "This model is not yet supported by the new Air+ cloud backend.",
+      "unsupported_model": "This model is not yet supported by the new Air+ cloud backend. Your Air+ account reports: {devices}. Please add these values to your issue on GitHub (Download diagnostics is available after setup).",
       "device_not_found": "The configured device is no longer linked to this account.",
       "invalid_device": "Invalid device selection."
     }
