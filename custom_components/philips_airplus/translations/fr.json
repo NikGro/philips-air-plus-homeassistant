@@ -129,6 +129,12 @@
       },
       "diag_d0312c": {
         "name": "Diagnostic D0312C"
+      },
+      "humidity": {
+        "name": "Humidité"
+      },
+      "temperature": {
+        "name": "Température"
       }
     },
     "button": {
