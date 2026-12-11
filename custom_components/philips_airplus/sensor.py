@@ -13,6 +13,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     PERCENTAGE,
+    UnitOfTemperature,
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
@@ -86,6 +87,22 @@ ALL_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         translation_key="fan_level",
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:fan",
+    ),
+    "humidity": SensorEntityDescription(
+        key="humidity",
+        translation_key="humidity",
+        device_class=SensorDeviceClass.HUMIDITY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        icon="mdi:water-percent",
+    ),
+    "temperature": SensorEntityDescription(
+        key="temperature",
+        translation_key="temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        icon="mdi:thermometer",
     ),
     "diag_D0312C": SensorEntityDescription(
         key="diag_D0312C",
@@ -189,7 +206,10 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
         device_state = self.coordinator.data.get("device_state", {})
         raw_id = self.coordinator._model_config.get("properties", {}).get(key)
         if raw_id is not None:
-            return device_state.get(raw_id)
+            val = device_state.get(raw_id)
+            if key == "temperature" and isinstance(val, (int, float)):
+                return round(val / 10, 1)
+            return val
 
         return None
 
