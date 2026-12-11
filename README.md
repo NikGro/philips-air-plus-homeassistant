@@ -107,7 +107,7 @@ CI runs 103 protocol/integration tests with Home Assistant 2026.10.1 and 10 offl
 diagnostic tests, plus the PowerShell self-test. DaConnect regressions include
 real Paho threads connected only to a loopback MQTT fixture; other tests use
 synthetic identifiers and mock transports. They do not control a real purifier.
-See [v1.2.1 notes](docs/release-notes-v1.2.1.md), [v1.2.0 notes](docs/release-notes-v1.2.0.md), [v1.2.0 beta 1 notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
+See [v1.2.2 beta 1 notes](docs/release-notes-v1.2.2b1.md), [v1.2.1 notes](docs/release-notes-v1.2.1.md), [v1.2.0 notes](docs/release-notes-v1.2.0.md), [v1.2.0 beta 1 notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
 
 Thanks to **@ShorMeneses** for the original integration, **@vraptunovich** for
 AC1715/10 support, **@autowert66** for finding and fixing the DaConnect 403

@@ -24,6 +24,8 @@ _UNICORN = {
 }
 
 
+_WATER_PREFIXES = ("AC3420/", "AC3421/")
+
 # cloud type -> {accepted model prefix: device name}. Type and model must match as a pair.
 _SUPPORTED = {
     "Unicorn": {
@@ -48,6 +50,11 @@ def model_config(model: str, device_type: str) -> dict:
         return {}
     config = deepcopy(_UNICORN)
     config["name"] = f"{name} ({model})"
+    if model.startswith(_WATER_PREFIXES):
+        # Issue #24: two registers that differ between "refill message shown" and "not shown" in the
+        # diagnostics of an AC3420/10. Exposed raw (diagnostic) until their meaning is confirmed.
+        config["properties"].update({"water_status_a": "D0310A", "water_status_b": "D03240"})
+        config["sensors"] = [*config["sensors"], "water_status_a", "water_status_b"]
     return config
 
 

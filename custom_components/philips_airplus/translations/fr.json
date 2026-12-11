@@ -135,6 +135,12 @@
       },
       "temperature": {
         "name": "Température"
+      },
+      "water_status_a": {
+        "name": "État de l'eau A (D0310A, non confirmé)"
+      },
+      "water_status_b": {
+        "name": "État de l'eau B (D03240, non confirmé)"
       }
     },
     "button": {

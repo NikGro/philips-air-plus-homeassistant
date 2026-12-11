@@ -104,6 +104,19 @@ ALL_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         icon="mdi:thermometer",
     ),
+    # AC3420/AC3421 (issue #24): raw registers that changed with the "refill water" message. Unconfirmed.
+    "water_status_a": SensorEntityDescription(
+        key="water_status_a",
+        translation_key="water_status_a",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:water-alert-outline",
+    ),
+    "water_status_b": SensorEntityDescription(
+        key="water_status_b",
+        translation_key="water_status_b",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:water-alert-outline",
+    ),
     "diag_D0312C": SensorEntityDescription(
         key="diag_D0312C",
         translation_key="diag_d0312c",
