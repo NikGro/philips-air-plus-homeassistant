@@ -149,11 +149,14 @@
       "temperature": {
         "name": "Temperature"
       },
-      "water_status_a": {
-        "name": "Water status A (D0310A, unconfirmed)"
-      },
-      "water_status_b": {
-        "name": "Water status B (D03240, unconfirmed)"
+      "water_tank": {
+        "name": "Water tank",
+        "state": {
+          "ok": "OK",
+          "tank_removed": "Tank removed",
+          "empty": "Empty",
+          "other": "Other"
+        }
       }
     },
     "button": {

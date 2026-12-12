@@ -41,6 +41,16 @@ _SUPPORTED = {
 }
 
 
+WATER_TANK_STATES = {0x0000: "ok", 0x8000: "tank_removed", 0xC100: "empty"}
+
+
+def water_tank_state(raw) -> str | None:
+    """Map the D03240 register to ok / tank_removed / empty; any other bit pattern is 'other'."""
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    return WATER_TANK_STATES.get(int(raw) & 0xFFFF, "other")
+
+
 def model_config(model: str, device_type: str) -> dict:
     supported = _SUPPORTED.get(device_type) if isinstance(device_type, str) else None
     if not supported or not isinstance(model, str):
@@ -51,10 +61,10 @@ def model_config(model: str, device_type: str) -> dict:
     config = deepcopy(_UNICORN)
     config["name"] = f"{name} ({model})"
     if model.startswith(_WATER_PREFIXES):
-        # Issue #24: two registers that differ between "refill message shown" and "not shown" in the
-        # diagnostics of an AC3420/10. Exposed raw (diagnostic) until their meaning is confirmed.
-        config["properties"].update({"water_status_a": "D0310A", "water_status_b": "D03240"})
-        config["sensors"] = [*config["sensors"], "water_status_a", "water_status_b"]
+        # Issue #24: D03240 is a 16-bit signed bitmask: 0 ok, 0x8000 tank removed, 0xC100 tank empty
+        # (diagnostics of two AC3420/10, one device through all states).
+        config["properties"]["water_tank"] = "D03240"
+        config["sensors"] = [*config["sensors"], "water_tank"]
     return config
 
 
