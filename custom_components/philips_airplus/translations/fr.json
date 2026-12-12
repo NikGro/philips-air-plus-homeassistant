@@ -144,6 +144,27 @@
           "empty": "Vide",
           "other": "Autre"
         }
+      },
+      "guess_humidify_mode": {
+        "name": "Mode d'humidification (hypothèse)"
+      },
+      "guess_target_humidity": {
+        "name": "Humidité cible (hypothèse)"
+      },
+      "guess_display_brightness": {
+        "name": "Luminosité écran (hypothèse)"
+      },
+      "guess_child_lock": {
+        "name": "Sécurité enfant ou bip (hypothèse)"
+      },
+      "guess_ambient_temp": {
+        "name": "Registre température (hypothèse)"
+      },
+      "guess_wick_total": {
+        "name": "Filtre humidificateur total, h (hypothèse)"
+      },
+      "guess_wick_remaining": {
+        "name": "Filtre humidificateur restant, h (hypothèse)"
       }
     },
     "button": {

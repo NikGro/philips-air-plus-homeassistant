@@ -157,6 +157,27 @@
           "empty": "Empty",
           "other": "Other"
         }
+      },
+      "guess_humidify_mode": {
+        "name": "Humidification mode (guess)"
+      },
+      "guess_target_humidity": {
+        "name": "Target humidity (guess)"
+      },
+      "guess_display_brightness": {
+        "name": "Display brightness (guess)"
+      },
+      "guess_child_lock": {
+        "name": "Child lock or button sound (guess)"
+      },
+      "guess_ambient_temp": {
+        "name": "Ambient temperature register (guess)"
+      },
+      "guess_wick_total": {
+        "name": "Humidifier wick total hours (guess)"
+      },
+      "guess_wick_remaining": {
+        "name": "Humidifier wick remaining hours (guess)"
       }
     },
     "button": {

@@ -157,6 +157,27 @@
           "empty": "Leer",
           "other": "Sonstiges"
         }
+      },
+      "guess_humidify_mode": {
+        "name": "Befeuchtungsmodus (Vermutung)"
+      },
+      "guess_target_humidity": {
+        "name": "Ziel-Luftfeuchte (Vermutung)"
+      },
+      "guess_display_brightness": {
+        "name": "Display-Helligkeit (Vermutung)"
+      },
+      "guess_child_lock": {
+        "name": "Kindersicherung oder Tastenton (Vermutung)"
+      },
+      "guess_ambient_temp": {
+        "name": "Umgebungstemperatur-Register (Vermutung)"
+      },
+      "guess_wick_total": {
+        "name": "Verdunster-Filter gesamt, Stunden (Vermutung)"
+      },
+      "guess_wick_remaining": {
+        "name": "Verdunster-Filter verbleibend, Stunden (Vermutung)"
       }
     },
     "button": {

@@ -41,6 +41,17 @@ _SUPPORTED = {
 }
 
 
+# key -> (register, ...). Meaning is a guess from an AI-assisted comparison in issue #24, shown raw.
+GUESSED_WATER_REGISTERS = {
+    "guess_humidify_mode": ("D0311F",),
+    "guess_target_humidity": ("D03128",),
+    "guess_display_brightness": ("D03130",),
+    "guess_child_lock": ("D03135",),
+    "guess_ambient_temp": ("D0313B",),
+    "guess_wick_total": ("D05212",),
+    "guess_wick_remaining": ("D05213",),
+}
+
 WATER_TANK_STATES = {0x0000: "ok", 0x8000: "tank_removed", 0xC100: "empty"}
 
 
@@ -65,6 +76,9 @@ def model_config(model: str, device_type: str) -> dict:
         # (diagnostics of two AC3420/10, one device through all states).
         config["properties"]["water_tank"] = "D03240"
         config["sensors"] = [*config["sensors"], "water_tank"]
+        # Alpha: raw values the reporter's AI-assisted comparison guessed at. Unconfirmed, diagnostic only.
+        config["properties"].update({k: v[0] for k, v in GUESSED_WATER_REGISTERS.items()})
+        config["sensors"] = [*config["sensors"], *GUESSED_WATER_REGISTERS]
     return config
 
 

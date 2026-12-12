@@ -113,6 +113,12 @@ ALL_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         options=["ok", "tank_removed", "empty", "other"],
         icon="mdi:water-alert-outline",
     ),
+    **{
+        _key: SensorEntityDescription(
+            key=_key, translation_key=_key, entity_category=EntityCategory.DIAGNOSTIC, icon="mdi:help-circle-outline"
+        )
+        for _key in airmatters_model.GUESSED_WATER_REGISTERS
+    },
     "diag_D0312C": SensorEntityDescription(
         key="diag_D0312C",
         translation_key="diag_d0312c",
