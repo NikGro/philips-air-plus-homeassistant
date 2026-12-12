@@ -28,6 +28,7 @@ try:  # HA >= 2025.x; the old CONCENTRATION_* constant is deprecated (removed in
 except ImportError:  # older Home Assistant without UnitOfDensity
     MICROGRAMS_PER_CUBIC_METER = "µg/m³"
 
+from . import airmatters_model
 from .const import DOMAIN
 from .coordinator import PhilipsAirplusDataCoordinator
 
@@ -104,17 +105,12 @@ ALL_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         icon="mdi:thermometer",
     ),
-    # AC3420/AC3421 (issue #24): raw registers that changed with the "refill water" message. Unconfirmed.
-    "water_status_a": SensorEntityDescription(
-        key="water_status_a",
-        translation_key="water_status_a",
-        entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:water-alert-outline",
-    ),
-    "water_status_b": SensorEntityDescription(
-        key="water_status_b",
-        translation_key="water_status_b",
-        entity_category=EntityCategory.DIAGNOSTIC,
+    # AC3420/AC3421 (issue #24): water tank state from the D03240 bitmask.
+    "water_tank": SensorEntityDescription(
+        key="water_tank",
+        translation_key="water_tank",
+        device_class=SensorDeviceClass.ENUM,
+        options=["ok", "tank_removed", "empty", "other"],
         icon="mdi:water-alert-outline",
     ),
     "diag_D0312C": SensorEntityDescription(
@@ -222,6 +218,8 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
             val = device_state.get(raw_id)
             if key == "temperature" and isinstance(val, (int, float)):
                 return round(val / 10, 1)
+            if key == "water_tank":
+                return airmatters_model.water_tank_state(val)
             return val
 
         return None
@@ -234,6 +232,9 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
     def extra_state_attributes(self) -> dict:
         """Return additional state attributes."""
         key = self.entity_description.key
+        if key == "water_tank" and self.coordinator.data:
+            raw_id = self.coordinator._model_config.get("properties", {}).get("water_tank")
+            return {"raw_value": self.coordinator.data.get("device_state", {}).get(raw_id)}
         if not key.startswith("filter_") or not self.coordinator.data:
             return {}
 
