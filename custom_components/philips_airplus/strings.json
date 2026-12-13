@@ -206,6 +206,28 @@
       "led": {
         "name": "LED light"
       }
+    },
+    "number": {
+      "target_humidity_control": {
+        "name": "Target humidity (experimental control)"
+      }
+    },
+    "select": {
+      "light_mode_control": {
+        "name": "Light mode (experimental control)",
+        "state": {
+          "off": "Off",
+          "air_quality": "Air quality",
+          "mood_light": "Mood light"
+        }
+      },
+      "beep_control": {
+        "name": "Key beep (experimental control)",
+        "state": {
+          "on": "On",
+          "off": "Off"
+        }
+      }
     }
   }
 }

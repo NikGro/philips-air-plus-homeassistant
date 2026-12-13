@@ -206,6 +206,28 @@
       "led": {
         "name": "LED-Licht"
       }
+    },
+    "number": {
+      "target_humidity_control": {
+        "name": "Ziel-Luftfeuchte (experimentelle Steuerung)"
+      }
+    },
+    "select": {
+      "light_mode_control": {
+        "name": "Leuchtmodus (experimentelle Steuerung)",
+        "state": {
+          "off": "Aus",
+          "air_quality": "Luftqualität",
+          "mood_light": "Stimmungsleuchten"
+        }
+      },
+      "beep_control": {
+        "name": "Piepton (experimentelle Steuerung)",
+        "state": {
+          "on": "Ein",
+          "off": "Aus"
+        }
+      }
     }
   }
 }
