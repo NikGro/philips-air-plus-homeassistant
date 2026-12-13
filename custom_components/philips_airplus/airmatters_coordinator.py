@@ -197,10 +197,10 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         raise HomeAssistantError("Unverified purifier setting")
 
     async def set_register(self, key, value):
-        """Experimental AC3420/AC3421 controls (issue #24): write one whitelisted register."""
+        """AC3420/AC3421 controls (issue #24): write one whitelisted register."""
         if key not in ("D03128", "D03130", "D03135"):
             raise HomeAssistantError("Unverified purifier setting")
-        _LOGGER.debug("Air+ experimental write %s=%s", key, value)
+        _LOGGER.debug("Air+ write %s=%s", key, value)
         return await self._command({key: value})
 
     async def reset_filter_clean(self):

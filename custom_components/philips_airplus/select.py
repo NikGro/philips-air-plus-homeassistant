@@ -18,7 +18,7 @@ OPTIONS = {
 DESCRIPTIONS = {
     key: SelectEntityDescription(
         key=f"{key}_control", translation_key=f"{key}_control", options=list(opts),
-        entity_category=EntityCategory.CONFIG, entity_registry_enabled_default=False,
+        entity_category=EntityCategory.CONFIG,
         icon="mdi:lightbulb-outline" if key == "light_mode" else "mdi:volume-high",
     )
     for key, opts in OPTIONS.items()

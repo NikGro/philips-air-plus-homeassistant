@@ -209,12 +209,12 @@
     },
     "number": {
       "target_humidity_control": {
-        "name": "Ziel-Luftfeuchte (experimentelle Steuerung)"
+        "name": "Ziel-Luftfeuchte (Einstellung)"
       }
     },
     "select": {
       "light_mode_control": {
-        "name": "Leuchtmodus (experimentelle Steuerung)",
+        "name": "Leuchtmodus (Einstellung)",
         "state": {
           "off": "Aus",
           "air_quality": "Luftqualität",
@@ -222,7 +222,7 @@
         }
       },
       "beep_control": {
-        "name": "Piepton (experimentelle Steuerung)",
+        "name": "Piepton (Einstellung)",
         "state": {
           "on": "Ein",
           "off": "Aus"

@@ -200,10 +200,11 @@ class AirCloudMQTT:
 
     async def update(self, desired: dict) -> dict:
         # Restrict writable fields: power and mode (verified); D03128/D03130/D03135 only for the
-        # experimental AC3420/AC3421 controls (issue #24), shapes checked below.
+        # AC3420/AC3421 controls (issue #24, tested on a real device), shapes checked below. Target humidity in
+        # steps of 10 like the app (the device accepts 5 steps, the app does not display them).
         if not desired or set(desired) - {"D03102", "D0310C", "D03128", "D03130", "D03135"}:
             raise AirCloudError("Unverified purifier command")
-        if "D03128" in desired and (type(desired["D03128"]) is not int or not 30 <= desired["D03128"] <= 80):
+        if "D03128" in desired and (type(desired["D03128"]) is not int or desired["D03128"] not in range(30, 81, 10)):
             raise AirCloudError("Invalid target humidity")
         if "D03130" in desired and (type(desired["D03130"]) is not int or desired["D03130"] not in (0, 100)):
             raise AirCloudError("Invalid beep command")

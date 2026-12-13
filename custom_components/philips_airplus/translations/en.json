@@ -209,12 +209,12 @@
     },
     "number": {
       "target_humidity_control": {
-        "name": "Target humidity (experimental control)"
+        "name": "Target humidity setting"
       }
     },
     "select": {
       "light_mode_control": {
-        "name": "Light mode (experimental control)",
+        "name": "Light mode setting",
         "state": {
           "off": "Off",
           "air_quality": "Air quality",
@@ -222,7 +222,7 @@
         }
       },
       "beep_control": {
-        "name": "Key beep (experimental control)",
+        "name": "Key beep setting",
         "state": {
           "on": "On",
           "off": "Off"
