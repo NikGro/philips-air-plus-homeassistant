@@ -113,6 +113,35 @@ ALL_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         options=["ok", "tank_removed", "empty", "other"],
         icon="mdi:water-alert-outline",
     ),
+    # AC3420/AC3421 (issue #24)
+    "target_humidity": SensorEntityDescription(
+        key="target_humidity", translation_key="target_humidity", device_class=SensorDeviceClass.HUMIDITY,
+        native_unit_of_measurement=PERCENTAGE, icon="mdi:water-percent",
+    ),
+    "wick_hours_total": SensorEntityDescription(
+        key="wick_hours_total", translation_key="wick_hours_total", device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS, entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    "wick_hours_remaining": SensorEntityDescription(
+        key="wick_hours_remaining", translation_key="wick_hours_remaining", device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS, state_class=SensorStateClass.MEASUREMENT,
+    ),
+    "wick_percentage": SensorEntityDescription(
+        key="wick_percentage", translation_key="wick_percentage", native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT, icon="mdi:air-humidifier",
+    ),
+    "beep": SensorEntityDescription(
+        key="beep", translation_key="beep", device_class=SensorDeviceClass.ENUM,
+        options=["on", "off", "other"], entity_category=EntityCategory.DIAGNOSTIC, icon="mdi:volume-high",
+    ),
+    "light_mode": SensorEntityDescription(
+        key="light_mode", translation_key="light_mode", device_class=SensorDeviceClass.ENUM,
+        options=["off", "air_quality", "mood_light", "other"], icon="mdi:lightbulb-outline",
+    ),
+    "humidifier_active": SensorEntityDescription(
+        key="humidifier_active", translation_key="humidifier_active", entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:help-circle-outline",
+    ),
     "diag_D0312C": SensorEntityDescription(
         key="diag_D0312C",
         translation_key="diag_d0312c",
@@ -207,6 +236,8 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
         key = self.entity_description.key
 
         # Filter sensors: value comes from computed filter_info dict
+        if key == "wick_percentage":
+            return airmatters_model.filter_info(self.coordinator.data.get("device_state", {})).get("wick_percentage")
         if key.startswith("filter_"):
             filter_info = self.coordinator.data.get("filter_info", {})
             return filter_info.get(key.replace("filter_", "", 1))
@@ -220,6 +251,10 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
                 return round(val / 10, 1)
             if key == "water_tank":
                 return airmatters_model.water_tank_state(val)
+            if key == "light_mode":
+                return airmatters_model.light_mode_state(val)
+            if key == "beep":
+                return airmatters_model.beep_state(val)
             return val
 
         return None

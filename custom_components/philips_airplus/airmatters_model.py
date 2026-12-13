@@ -41,6 +41,30 @@ _SUPPORTED = {
 }
 
 
+# Issue #24, confirmed by the reporter's two AC3420/10 through the app (diagnostics + activity logs).
+LIGHT_MODES = {0: "off", 1: "air_quality", 2: "mood_light"}
+WATER_REGISTERS = {
+    "target_humidity": "D03128",   # target humidity in %
+    "wick_hours_total": "D05212",  # humidifier wick lifetime, hours
+    "wick_hours_remaining": "D05213",
+    "beep": "D03130",              # 100 = key beep on, 0 = off
+    "light_mode": "D03135",        # 0 off, 1 air quality, 2 mood light
+    "humidifier_active": "D0311F",  # flips 0/1 about every minute; meaning unconfirmed
+}
+
+
+def light_mode_state(raw) -> str | None:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    return LIGHT_MODES.get(int(raw), "other")
+
+
+def beep_state(raw) -> str | None:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    return {100: "on", 0: "off"}.get(int(raw), "other")
+
+
 WATER_TANK_STATES = {0x0000: "ok", 0x8000: "tank_removed", 0xC100: "empty"}
 
 
@@ -64,7 +88,8 @@ def model_config(model: str, device_type: str) -> dict:
         # Issue #24: D03240 is a 16-bit signed bitmask: 0 ok, 0x8000 tank removed, 0xC100 tank empty
         # (diagnostics of two AC3420/10, one device through all states).
         config["properties"]["water_tank"] = "D03240"
-        config["sensors"] = [*config["sensors"], "water_tank"]
+        config["properties"].update(WATER_REGISTERS)
+        config["sensors"] = [*config["sensors"], "water_tank", *WATER_REGISTERS, "wick_percentage"]
     return config
 
 
@@ -79,4 +104,10 @@ def filter_info(state: dict) -> dict:
             continue
         output.update({f"{kind}_hours_total": total, f"{kind}_hours_remaining": left,
                        f"{kind}_percentage": round(min(100, left / total * 100), 1)})
+    try:
+        total, left = float(state["D05212"]), float(state["D05213"])
+        if total > 0 and 0 <= left and math.isfinite(total) and math.isfinite(left):
+            output["wick_percentage"] = round(min(100, left / total * 100), 1)
+    except (KeyError, TypeError, ValueError):
+        pass
     return output
