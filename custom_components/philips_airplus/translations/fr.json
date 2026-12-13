@@ -193,6 +193,28 @@
       "led": {
         "name": "Voyant LED"
       }
+    },
+    "number": {
+      "target_humidity_control": {
+        "name": "Humidité cible (commande expérimentale)"
+      }
+    },
+    "select": {
+      "light_mode_control": {
+        "name": "Mode lumineux (commande expérimentale)",
+        "state": {
+          "off": "Éteint",
+          "air_quality": "Qualité de l'air",
+          "mood_light": "Ambiance"
+        }
+      },
+      "beep_control": {
+        "name": "Bip (commande expérimentale)",
+        "state": {
+          "on": "Activé",
+          "off": "Désactivé"
+        }
+      }
     }
   }
 }

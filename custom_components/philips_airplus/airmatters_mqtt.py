@@ -4,12 +4,16 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 import json
+import logging
+import re
 import secrets
 import ssl
 
 import paho.mqtt.client as mqtt
 
 from .airmatters import AirCloudError, CloudConnection
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def create_ssl_context() -> ssl.SSLContext:
@@ -126,6 +130,7 @@ class AirCloudMQTT:
         if not isinstance(document, dict):
             return
         state = document.get("state")
+        self._log_changes(topic, state)
         reported = state.get("reported") if isinstance(state, dict) else None
         version = document.get("version")
         if isinstance(reported, dict) and isinstance(version, int) and not isinstance(version, bool) and version >= self._version:
@@ -144,6 +149,17 @@ class AirCloudMQTT:
                     pending[1].set_exception(AirCloudError("Shadow reported state missing"))
             elif not pending[1].done():
                 pending[1].set_result(dict(self._reported))
+
+    def _log_changes(self, topic, state):
+        """Debug only: register changes and desired values, so a user can capture what the app changes."""
+        if not _LOGGER.isEnabledFor(logging.DEBUG) or not isinstance(state, dict):
+            return
+        def regs(d):
+            return {k: v for k, v in d.items() if isinstance(k, str) and re.fullmatch(r"D0[0-9A-Z]{3,4}", k)} if isinstance(d, dict) else {}
+        reported, desired = regs(state.get("reported")), regs(state.get("desired"))
+        changed = {k: v for k, v in reported.items() if self._reported.get(k) != v}
+        if changed or desired:
+            _LOGGER.debug("Air+ shadow %s: reported changes=%s desired=%s", topic.rsplit("/", 1)[-1], changed, desired)
 
     async def connect(self):
         try:
@@ -183,9 +199,16 @@ class AirCloudMQTT:
         return await self._request("get")
 
     async def update(self, desired: dict) -> dict:
-        # Restrict writable fields to the observed purifier's power and mode.
-        if not desired or set(desired) - {"D03102", "D0310C"}:
+        # Restrict writable fields: power and mode (verified); D03128/D03130/D03135 only for the
+        # experimental AC3420/AC3421 controls (issue #24), shapes checked below.
+        if not desired or set(desired) - {"D03102", "D0310C", "D03128", "D03130", "D03135"}:
             raise AirCloudError("Unverified purifier command")
+        if "D03128" in desired and (type(desired["D03128"]) is not int or not 30 <= desired["D03128"] <= 80):
+            raise AirCloudError("Invalid target humidity")
+        if "D03130" in desired and (type(desired["D03130"]) is not int or desired["D03130"] not in (0, 100)):
+            raise AirCloudError("Invalid beep command")
+        if "D03135" in desired and (type(desired["D03135"]) is not int or desired["D03135"] not in (0, 1, 2)):
+            raise AirCloudError("Invalid light mode command")
         if "D03102" in desired and (type(desired["D03102"]) is not int or desired["D03102"] not in (0, 1)):
             raise AirCloudError("Invalid power command")
         if "D0310C" in desired and (type(desired["D0310C"]) is not int or desired["D0310C"] not in (0, 1, 2, 3, 4, 5, 17, 18, 19)):
