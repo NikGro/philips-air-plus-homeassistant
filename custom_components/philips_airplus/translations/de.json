@@ -157,6 +157,38 @@
           "empty": "Leer",
           "other": "Sonstiges"
         }
+      },
+      "target_humidity": {
+        "name": "Ziel-Luftfeuchte"
+      },
+      "wick_hours_total": {
+        "name": "Verdunsterfilter gesamt"
+      },
+      "wick_hours_remaining": {
+        "name": "Verdunsterfilter verbleibend"
+      },
+      "wick_percentage": {
+        "name": "Verdunsterfilter verbleibend %"
+      },
+      "beep": {
+        "name": "Piepton",
+        "state": {
+          "on": "Ein",
+          "off": "Aus",
+          "other": "Sonstiges"
+        }
+      },
+      "light_mode": {
+        "name": "Leuchtmodus",
+        "state": {
+          "off": "Aus",
+          "air_quality": "Luftqualität",
+          "mood_light": "Stimmungsleuchten",
+          "other": "Sonstiges"
+        }
+      },
+      "humidifier_active": {
+        "name": "Befeuchter-Aktivität (unbestätigt)"
       }
     },
     "button": {

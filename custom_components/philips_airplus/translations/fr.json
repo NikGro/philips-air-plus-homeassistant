@@ -144,6 +144,38 @@
           "empty": "Vide",
           "other": "Autre"
         }
+      },
+      "target_humidity": {
+        "name": "Humidité cible"
+      },
+      "wick_hours_total": {
+        "name": "Filtre humidificateur (total)"
+      },
+      "wick_hours_remaining": {
+        "name": "Filtre humidificateur (restant)"
+      },
+      "wick_percentage": {
+        "name": "Filtre humidificateur restant %"
+      },
+      "beep": {
+        "name": "Bip des touches",
+        "state": {
+          "on": "Activé",
+          "off": "Désactivé",
+          "other": "Autre"
+        }
+      },
+      "light_mode": {
+        "name": "Mode lumineux",
+        "state": {
+          "off": "Éteint",
+          "air_quality": "Qualité de l'air",
+          "mood_light": "Ambiance",
+          "other": "Autre"
+        }
+      },
+      "humidifier_active": {
+        "name": "Activité humidificateur (non confirmé)"
       }
     },
     "button": {

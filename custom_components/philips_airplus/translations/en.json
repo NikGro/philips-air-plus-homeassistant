@@ -157,6 +157,38 @@
           "empty": "Empty",
           "other": "Other"
         }
+      },
+      "target_humidity": {
+        "name": "Target humidity"
+      },
+      "wick_hours_total": {
+        "name": "Humidifier wick lifetime (total)"
+      },
+      "wick_hours_remaining": {
+        "name": "Humidifier wick remaining"
+      },
+      "wick_percentage": {
+        "name": "Humidifier wick remaining %"
+      },
+      "beep": {
+        "name": "Key beep",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "other": "Other"
+        }
+      },
+      "light_mode": {
+        "name": "Light mode",
+        "state": {
+          "off": "Off",
+          "air_quality": "Air quality",
+          "mood_light": "Mood light",
+          "other": "Other"
+        }
+      },
+      "humidifier_active": {
+        "name": "Humidifier activity (unconfirmed)"
       }
     },
     "button": {
