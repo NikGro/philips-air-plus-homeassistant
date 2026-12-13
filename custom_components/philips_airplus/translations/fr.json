@@ -196,12 +196,12 @@
     },
     "number": {
       "target_humidity_control": {
-        "name": "Humidité cible (commande expérimentale)"
+        "name": "Humidité cible (réglage)"
       }
     },
     "select": {
       "light_mode_control": {
-        "name": "Mode lumineux (commande expérimentale)",
+        "name": "Mode lumineux (réglage)",
         "state": {
           "off": "Éteint",
           "air_quality": "Qualité de l'air",
@@ -209,7 +209,7 @@
         }
       },
       "beep_control": {
-        "name": "Bip (commande expérimentale)",
+        "name": "Bip (réglage)",
         "state": {
           "on": "Activé",
           "off": "Désactivé"
