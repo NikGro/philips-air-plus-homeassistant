@@ -203,6 +203,11 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         _LOGGER.debug("Air+ write %s=%s", key, value)
         return await self._command({key: value})
 
+    async def set_light_brightness(self, value):
+        """AC3420/AC3421: the app writes D03104 and D03105 together (0 off, 101 auto, 115 low, 123 bright)."""
+        _LOGGER.debug("Air+ write light brightness %s", value)
+        return await self._command({"D03104": value, "D03105": value})
+
     async def reset_filter_clean(self):
         raise HomeAssistantError("Filter resets are not verified for this cloud backend")
 

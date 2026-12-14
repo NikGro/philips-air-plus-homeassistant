@@ -214,6 +214,15 @@
           "on": "Activé",
           "off": "Désactivé"
         }
+      },
+      "light_brightness_control": {
+        "name": "Luminosité lumineuse (réglage)",
+        "state": {
+          "off": "Éteint",
+          "auto": "Automatique",
+          "low": "Faible",
+          "bright": "Fort"
+        }
       }
     }
   }

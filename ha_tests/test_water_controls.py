@@ -17,7 +17,7 @@ def _transport():
     return obj
 
 
-@pytest.mark.parametrize("desired", [{"D03128": 30}, {"D03128": 60}, {"D03128": 80}, {"D03130": 0}, {"D03130": 100}, {"D03135": 2}, {"D03102": 1}])
+@pytest.mark.parametrize("desired", [{"D03128": 30}, {"D03128": 60}, {"D03128": 80}, {"D03130": 0}, {"D03130": 100}, {"D03135": 2}, {"D03102": 1}, {"D03104": 101, "D03105": 101}, {"D03104": 0, "D03105": 0}, {"D03104": 123, "D03105": 123}])
 def test_allowed_writes(desired):
     t = _transport()
     asyncio.run(t.update(desired))
@@ -25,7 +25,7 @@ def test_allowed_writes(desired):
 
 
 @pytest.mark.parametrize("desired", [{"D03128": 10}, {"D03128": 90}, {"D03128": 35}, {"D03128": 55}, {"D03128": 85}, {"D03128": 50.0}, {"D03128": True},
-                                     {"D03130": 50}, {"D03135": 3}, {"D03135": "1"}, {"D03240": 0}, {"D0311F": 1}, {}])
+                                     {"D03130": 50}, {"D03135": 3}, {"D03135": "1"}, {"D03240": 0}, {"D0311F": 1}, {}, {"D03104": 101}, {"D03105": 115}, {"D03104": 101, "D03105": 115}, {"D03104": 50, "D03105": 50}])
 def test_rejected_writes(desired):
     t = _transport()
     with pytest.raises(AirCloudError):
@@ -35,7 +35,7 @@ def test_rejected_writes(desired):
 
 def test_controls_only_on_water_models():
     for m in ("AC3420/10", "AC3421/13"):
-        assert am.model_config(m, "Unicorn")["controls"] == ["target_humidity", "light_mode", "beep"]
+        assert am.model_config(m, "Unicorn")["controls"] == ["target_humidity", "light_mode", "beep", "light_brightness"]
     for m in ("AC3210/12", "AC3220/10", "AC3221/13", "AC2221/13"):
         t = "Cobra" if m.startswith("AC2221") else "Unicorn"
         assert "controls" not in am.model_config(m, t)
@@ -61,3 +61,8 @@ def test_enabled_by_default_step_10_and_translated():
         assert "target_humidity_control" in e["number"]
         assert set(e["select"]["beep_control"]["state"]) == {"on", "off"}
         assert set(e["select"]["light_mode_control"]["state"]) == {"off", "air_quality", "mood_light"}
+
+
+def test_brightness_values_and_register():
+    assert select.OPTIONS["light_brightness"] == {"off": 0, "auto": 101, "low": 115, "bright": 123}
+    assert am.CONTROL_REGISTERS["light_brightness"] == "D03105"
