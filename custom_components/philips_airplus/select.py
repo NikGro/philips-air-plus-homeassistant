@@ -14,12 +14,13 @@ from homeassistant.components.select import SelectEntity, SelectEntityDescriptio
 OPTIONS = {
     "light_mode": {"off": 0, "air_quality": 1, "mood_light": 2},
     "beep": {"on": 100, "off": 0},
+    "light_brightness": {"off": 0, "auto": 101, "low": 115, "bright": 123},
 }
 DESCRIPTIONS = {
     key: SelectEntityDescription(
         key=f"{key}_control", translation_key=f"{key}_control", options=list(opts),
         entity_category=EntityCategory.CONFIG,
-        icon="mdi:lightbulb-outline" if key == "light_mode" else "mdi:volume-high",
+        icon={"light_mode": "mdi:lightbulb-outline", "beep": "mdi:volume-high"}.get(key, "mdi:brightness-6"),
     )
     for key, opts in OPTIONS.items()
 }
@@ -67,4 +68,7 @@ class PhilipsAirplusSelect(CoordinatorEntity, SelectEntity):
         return next((o for o, v in OPTIONS[self._key].items() if v == raw), None)
 
     async def async_select_option(self, option: str) -> None:
+        if self._key == "light_brightness":
+            await self.coordinator.set_light_brightness(OPTIONS[self._key][option])
+            return
         await self.coordinator.set_register(am.CONTROL_REGISTERS[self._key], OPTIONS[self._key][option])

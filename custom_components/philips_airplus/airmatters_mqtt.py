@@ -202,12 +202,16 @@ class AirCloudMQTT:
         # Restrict writable fields: power and mode (verified); D03128/D03130/D03135 only for the
         # AC3420/AC3421 controls (issue #24, tested on a real device), shapes checked below. Target humidity in
         # steps of 10 like the app (the device accepts 5 steps, the app does not display them).
-        if not desired or set(desired) - {"D03102", "D0310C", "D03128", "D03130", "D03135"}:
+        if not desired or set(desired) - {"D03102", "D0310C", "D03128", "D03130", "D03135", "D03104", "D03105"}:
             raise AirCloudError("Unverified purifier command")
         if "D03128" in desired and (type(desired["D03128"]) is not int or desired["D03128"] not in range(30, 81, 10)):
             raise AirCloudError("Invalid target humidity")
         if "D03130" in desired and (type(desired["D03130"]) is not int or desired["D03130"] not in (0, 100)):
             raise AirCloudError("Invalid beep command")
+        if ("D03104" in desired) != ("D03105" in desired) or (
+                "D03104" in desired and (desired["D03104"] != desired["D03105"] or type(desired["D03104"]) is not int
+                                         or desired["D03104"] not in (0, 101, 115, 123))):
+            raise AirCloudError("Invalid light brightness command")
         if "D03135" in desired and (type(desired["D03135"]) is not int or desired["D03135"] not in (0, 1, 2)):
             raise AirCloudError("Invalid light mode command")
         if "D03102" in desired and (type(desired["D03102"]) is not int or desired["D03102"] not in (0, 1)):

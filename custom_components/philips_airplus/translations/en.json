@@ -227,6 +227,15 @@
           "on": "On",
           "off": "Off"
         }
+      },
+      "light_brightness_control": {
+        "name": "Light brightness setting",
+        "state": {
+          "off": "Off",
+          "auto": "Automatic",
+          "low": "Low",
+          "bright": "Bright"
+        }
       }
     }
   }

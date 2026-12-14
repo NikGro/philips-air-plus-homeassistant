@@ -42,7 +42,7 @@ _SUPPORTED = {
 
 
 # Issue #24, confirmed by the reporter's two AC3420/10 through the app (diagnostics + activity logs).
-CONTROL_REGISTERS = {"target_humidity": "D03128", "light_mode": "D03135", "beep": "D03130"}
+CONTROL_REGISTERS = {"target_humidity": "D03128", "light_mode": "D03135", "beep": "D03130", "light_brightness": "D03105"}
 LIGHT_MODES = {0: "off", 1: "air_quality", 2: "mood_light"}
 WATER_REGISTERS = {
     "target_humidity": "D03128",   # target humidity in %
@@ -91,7 +91,7 @@ def model_config(model: str, device_type: str) -> dict:
         config["properties"]["water_tank"] = "D03240"
         config["properties"].update(WATER_REGISTERS)
         config["sensors"] = [*config["sensors"], "water_tank", *WATER_REGISTERS, "wick_percentage"]
-        config["controls"] = ["target_humidity", "light_mode", "beep"]
+        config["controls"] = ["target_humidity", "light_mode", "beep", "light_brightness"]
     return config
 
 

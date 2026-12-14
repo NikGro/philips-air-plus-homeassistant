@@ -227,6 +227,15 @@
           "on": "Ein",
           "off": "Aus"
         }
+      },
+      "light_brightness_control": {
+        "name": "Leuchthelligkeit (Einstellung)",
+        "state": {
+          "off": "Aus",
+          "auto": "Automatisch",
+          "low": "Niedrig",
+          "bright": "Hell"
+        }
       }
     }
   }
