@@ -12,6 +12,7 @@ import ssl
 import paho.mqtt.client as mqtt
 
 from .airmatters import AirCloudError, CloudConnection
+from .airmatters_model import WATER_TARGET_HUMIDITY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,7 +25,8 @@ def create_ssl_context() -> ssl.SSLContext:
 class AirCloudMQTT:
     def __init__(self, connection: CloudConnection, on_state: Callable[[dict], None],
                  on_disconnect: Callable[[], None], *, ssl_context: ssl.SSLContext | None = None,
-                 client_factory=mqtt.Client):
+                 client_factory=mqtt.Client, extra_modes: tuple = ()):
+        self._extra_modes = tuple(extra_modes)  # model-specific mode values, see airmatters_model
         self._connection = connection
         self._on_state = on_state
         self._on_disconnect = on_disconnect
@@ -200,11 +202,11 @@ class AirCloudMQTT:
 
     async def update(self, desired: dict) -> dict:
         # Restrict writable fields: power and mode (verified); D03128/D03130/D03135 only for the
-        # AC3420/AC3421 controls (issue #24, tested on a real device), shapes checked below. Target humidity in
-        # steps of 10 like the app (the device accepts 5 steps, the app does not display them).
+        # AC3420/AC3421 controls (issue #24, tested on a real device), shapes checked below. Target humidity only 40-70 in
+        # steps of 10 (issue #24: 30 and 80 end in the device's full-power mode; the app shows multiples of 10).
         if not desired or set(desired) - {"D03102", "D0310C", "D03128", "D03130", "D03135", "D03104", "D03105"}:
             raise AirCloudError("Unverified purifier command")
-        if "D03128" in desired and (type(desired["D03128"]) is not int or desired["D03128"] not in range(30, 81, 10)):
+        if "D03128" in desired and (type(desired["D03128"]) is not int or desired["D03128"] not in WATER_TARGET_HUMIDITY):
             raise AirCloudError("Invalid target humidity")
         if "D03130" in desired and (type(desired["D03130"]) is not int or desired["D03130"] not in (0, 100)):
             raise AirCloudError("Invalid beep command")
@@ -216,7 +218,7 @@ class AirCloudMQTT:
             raise AirCloudError("Invalid light mode command")
         if "D03102" in desired and (type(desired["D03102"]) is not int or desired["D03102"] not in (0, 1)):
             raise AirCloudError("Invalid power command")
-        if "D0310C" in desired and (type(desired["D0310C"]) is not int or desired["D0310C"] not in (0, 1, 2, 3, 4, 5, 17, 18, 19)):
+        if "D0310C" in desired and (type(desired["D0310C"]) is not int or desired["D0310C"] not in (0, 1, 2, 3, 4, 5, 17, 18, 19, *self._extra_modes)):
             raise AirCloudError("Invalid mode command")
         return await self._request("update", desired)
 

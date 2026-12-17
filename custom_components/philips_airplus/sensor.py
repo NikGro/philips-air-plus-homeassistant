@@ -250,7 +250,7 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
             if key == "temperature" and isinstance(val, (int, float)):
                 return round(val / 10, 1)
             if key == "water_tank":
-                return airmatters_model.water_tank_state(val)
+                return airmatters_model.water_tank_state(val, self.coordinator._model_config.get("tank_states"))
             if key == "light_mode":
                 return airmatters_model.light_mode_state(val)
             if key == "beep":

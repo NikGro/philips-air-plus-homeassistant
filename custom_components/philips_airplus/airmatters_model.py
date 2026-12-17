@@ -38,7 +38,30 @@ _SUPPORTED = {
         "AC3421/": "Philips PureProtect Water",
     },
     "Cobra": {"AC2221/": "Philips PureProtect Quiet 2200 Series"},
+    # Issue #36: Series 5000 humidifier, from the reporter's own device logs.
+    "Stargazer": {"HU5710/": "Philips Humidifier 5000 Series"},
 }
+
+_STARGAZER = {
+    # Observed in the reporter's logs: Auto 0, Sleep 17, Medium 19, High 65. Low (18) has not been seen yet.
+    "modes": {"Auto": 0, "Sleep": 17, "Medium": 19, "High": 65},
+    "extra_modes": (65,),   # mode values the transport accepts for this model only
+    "properties": {"power": "D03102", "mode": "D0310C", "fan_level": "D0310D",
+                   "humidity": "D03125", "temperature": "D03224",
+                   "water_tank": "D03240", "target_humidity": "D03128",
+                   "filter_clean_nominal": "D05207", "filter_clean_remaining": "D0520D",
+                   "filter_replace_nominal": "D05408", "filter_replace_remaining": "D0540E"},
+    "sensors": ["fan_level", "humidity", "temperature", "water_tank", "target_humidity",
+                "filter_clean_percentage", "filter_clean_hours_remaining",
+                "filter_replace_percentage", "filter_replace_hours_remaining"],
+    # Tank bitmask of this model: 0 ok, 0xC100 empty, 0xC400 removed (differs from the AC3420/AC3421).
+    "tank_states": {0x0000: "ok", 0xC100: "empty", 0xC400: "tank_removed"},
+    # Writes other than power and mode are not verified from Home Assistant on this model.
+    "buttons": [], "switches": [],
+}
+
+# Target humidity the AC3420/AC3421 accept (issue #24: 30 and 80 end in the device's full-power mode).
+WATER_TARGET_HUMIDITY = (40, 50, 60, 70)
 
 
 # Issue #24, confirmed by the reporter's two AC3420/10 through the app (diagnostics + activity logs).
@@ -69,11 +92,11 @@ def beep_state(raw) -> str | None:
 WATER_TANK_STATES = {0x0000: "ok", 0x8000: "tank_removed", 0xC100: "empty"}
 
 
-def water_tank_state(raw) -> str | None:
+def water_tank_state(raw, states=None) -> str | None:
     """Map the D03240 register to ok / tank_removed / empty; any other bit pattern is 'other'."""
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return None
-    return WATER_TANK_STATES.get(int(raw) & 0xFFFF, "other")
+    return (states or WATER_TANK_STATES).get(int(raw) & 0xFFFF, "other")
 
 
 def model_config(model: str, device_type: str) -> dict:
@@ -83,7 +106,7 @@ def model_config(model: str, device_type: str) -> dict:
     name = next((n for prefix, n in supported.items() if model.startswith(prefix)), None)
     if name is None:
         return {}
-    config = deepcopy(_UNICORN)
+    config = deepcopy(_STARGAZER if device_type == "Stargazer" else _UNICORN)
     config["name"] = f"{name} ({model})"
     if model.startswith(_WATER_PREFIXES):
         # Issue #24: D03240 is a 16-bit signed bitmask: 0 ok, 0x8000 tank removed, 0xC100 tank empty
