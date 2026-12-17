@@ -114,7 +114,8 @@ class AirCloudCoordinator(DataUpdateCoordinator):
                 self._ssl_context = await self.hass.async_add_executor_job(create_ssl_context)
             transport = AirCloudMQTT(connection,
                 lambda state: self._state_received(transport, state),
-                lambda: self._disconnected(transport), ssl_context=self._ssl_context)
+                lambda: self._disconnected(transport), ssl_context=self._ssl_context,
+                extra_modes=self._model_config.get("extra_modes", ()))
             self._mqtt = transport
             try:
                 await transport.connect()

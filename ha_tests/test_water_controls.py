@@ -17,14 +17,14 @@ def _transport():
     return obj
 
 
-@pytest.mark.parametrize("desired", [{"D03128": 30}, {"D03128": 60}, {"D03128": 80}, {"D03130": 0}, {"D03130": 100}, {"D03135": 2}, {"D03102": 1}, {"D03104": 101, "D03105": 101}, {"D03104": 0, "D03105": 0}, {"D03104": 123, "D03105": 123}])
+@pytest.mark.parametrize("desired", [{"D03128": 40}, {"D03128": 50}, {"D03128": 60}, {"D03128": 70}, {"D03130": 0}, {"D03130": 100}, {"D03135": 2}, {"D03102": 1}, {"D03104": 101, "D03105": 101}, {"D03104": 0, "D03105": 0}, {"D03104": 123, "D03105": 123}])
 def test_allowed_writes(desired):
     t = _transport()
     asyncio.run(t.update(desired))
     t._request.assert_awaited_once_with("update", desired)
 
 
-@pytest.mark.parametrize("desired", [{"D03128": 10}, {"D03128": 90}, {"D03128": 35}, {"D03128": 55}, {"D03128": 85}, {"D03128": 50.0}, {"D03128": True},
+@pytest.mark.parametrize("desired", [{"D03128": 10}, {"D03128": 30}, {"D03128": 80}, {"D03128": 90}, {"D03128": 35}, {"D03128": 45}, {"D03128": 55}, {"D03128": 85}, {"D03128": 50.0}, {"D03128": True},
                                      {"D03130": 50}, {"D03135": 3}, {"D03135": "1"}, {"D03240": 0}, {"D0311F": 1}, {}, {"D03104": 101}, {"D03105": 115}, {"D03104": 101, "D03105": 115}, {"D03104": 50, "D03105": 50}])
 def test_rejected_writes(desired):
     t = _transport()
@@ -54,7 +54,7 @@ def test_enabled_by_default_step_10_and_translated():
     assert number.DESCRIPTIONS["target_humidity"].entity_registry_enabled_default
     assert all(d.entity_registry_enabled_default for d in select.DESCRIPTIONS.values())
     nd = number.DESCRIPTIONS["target_humidity"]
-    assert (nd.native_min_value, nd.native_max_value, nd.native_step) == (30, 80, 10)
+    assert (nd.native_min_value, nd.native_max_value, nd.native_step) == (40, 70, 10)
     base = pathlib.Path(number.__file__).parent
     for n in ("strings.json", "translations/en.json", "translations/de.json", "translations/fr.json"):
         e = json.loads((base / n).read_text())["entity"]

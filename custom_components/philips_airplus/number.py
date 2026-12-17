@@ -14,8 +14,8 @@ from homeassistant.const import PERCENTAGE
 
 DESCRIPTIONS = {
     "target_humidity": NumberEntityDescription(
-        key="target_humidity_control", translation_key="target_humidity_control", native_min_value=30,
-        native_max_value=80, native_step=10, native_unit_of_measurement=PERCENTAGE, mode=NumberMode.BOX,
+        key="target_humidity_control", translation_key="target_humidity_control", native_min_value=40,
+        native_max_value=70, native_step=10, native_unit_of_measurement=PERCENTAGE, mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG, icon="mdi:water-percent",
     ),
 }
