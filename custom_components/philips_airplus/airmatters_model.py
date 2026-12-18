@@ -29,6 +29,7 @@ _SUPPORTED = {
         "AC3210/": "Philips PureProtect 3200 Series",
         "AC3220/": "Philips PureProtect 3200i",
         "AC3221/": "Philips PureProtect 3200i",
+        "AC0950/": "Philips 900 Series",
     },
     "Cobra": {"AC2221/": "Philips PureProtect Quiet 2200 Series"},
 }
