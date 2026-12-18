@@ -68,7 +68,7 @@
       "reauth_successful": "Ré-authentification réussie.",
       "wrong_account": "Sign in with the original Philips account.",
       "no_devices": "No devices are linked to this Air+ account.",
-      "unsupported_model": "This model is not yet supported by the new Air+ cloud backend.",
+      "unsupported_model": "This model is not yet supported by the new Air+ cloud backend. Your Air+ account reports: {devices}. Please add these values to your issue on GitHub.",
       "device_not_found": "The configured device is no longer linked to this account.",
       "invalid_device": "Invalid device selection."
     }
@@ -94,6 +94,14 @@
           "enable_mqtt": "Enable cloud connection"
         }
       }
+    },
+    "error": {
+      "auth_failed": "Échec de l'authentification. Veuillez réessayer.",
+      "cannot_connect": "Impossible de se connecter au service Philips Air+.",
+      "invalid_token": "Jeton d'accès invalide. Veuillez vérifier votre jeton et réessayer.",
+      "missing_code": "Le code d'autorisation est requis.",
+      "otp_send_failed": "Échec de l'envoi du code de vérification. Vérifiez votre adresse e-mail et réessayez.",
+      "otp_verify_failed": "Échec de la vérification du code. Assurez-vous de l'avoir saisi correctement."
     }
   },
   "entity": {
@@ -121,6 +129,53 @@
       },
       "diag_d0312c": {
         "name": "Diagnostic D0312C"
+      },
+      "humidity": {
+        "name": "Humidité"
+      },
+      "temperature": {
+        "name": "Température"
+      },
+      "water_tank": {
+        "name": "Réservoir d'eau",
+        "state": {
+          "ok": "OK",
+          "tank_removed": "Réservoir retiré",
+          "empty": "Vide",
+          "other": "Autre"
+        }
+      },
+      "target_humidity": {
+        "name": "Humidité cible"
+      },
+      "wick_hours_total": {
+        "name": "Filtre humidificateur (total)"
+      },
+      "wick_hours_remaining": {
+        "name": "Filtre humidificateur (restant)"
+      },
+      "wick_percentage": {
+        "name": "Filtre humidificateur restant %"
+      },
+      "beep": {
+        "name": "Bip des touches",
+        "state": {
+          "on": "Activé",
+          "off": "Désactivé",
+          "other": "Autre"
+        }
+      },
+      "light_mode": {
+        "name": "Mode lumineux",
+        "state": {
+          "off": "Éteint",
+          "air_quality": "Qualité de l'air",
+          "mood_light": "Ambiance",
+          "other": "Autre"
+        }
+      },
+      "humidifier_active": {
+        "name": "Activité humidificateur (non confirmé)"
       }
     },
     "button": {
@@ -137,6 +192,37 @@
       },
       "led": {
         "name": "Voyant LED"
+      }
+    },
+    "number": {
+      "target_humidity_control": {
+        "name": "Humidité cible (réglage)"
+      }
+    },
+    "select": {
+      "light_mode_control": {
+        "name": "Mode lumineux (réglage)",
+        "state": {
+          "off": "Éteint",
+          "air_quality": "Qualité de l'air",
+          "mood_light": "Ambiance"
+        }
+      },
+      "beep_control": {
+        "name": "Bip (réglage)",
+        "state": {
+          "on": "Activé",
+          "off": "Désactivé"
+        }
+      },
+      "light_brightness_control": {
+        "name": "Luminosité lumineuse (réglage)",
+        "state": {
+          "off": "Éteint",
+          "auto": "Automatique",
+          "low": "Faible",
+          "bright": "Fort"
+        }
       }
     }
   }

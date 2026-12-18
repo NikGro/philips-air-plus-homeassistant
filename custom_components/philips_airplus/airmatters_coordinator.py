@@ -114,7 +114,8 @@ class AirCloudCoordinator(DataUpdateCoordinator):
                 self._ssl_context = await self.hass.async_add_executor_job(create_ssl_context)
             transport = AirCloudMQTT(connection,
                 lambda state: self._state_received(transport, state),
-                lambda: self._disconnected(transport), ssl_context=self._ssl_context)
+                lambda: self._disconnected(transport), ssl_context=self._ssl_context,
+                extra_modes=self._model_config.get("extra_modes", ()))
             self._mqtt = transport
             try:
                 await transport.connect()
@@ -195,6 +196,18 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         if key == "mode":
             return await self.set_mode(value)
         raise HomeAssistantError("Unverified purifier setting")
+
+    async def set_register(self, key, value):
+        """AC3420/AC3421 controls (issue #24): write one whitelisted register."""
+        if key not in ("D03128", "D03130", "D03135"):
+            raise HomeAssistantError("Unverified purifier setting")
+        _LOGGER.debug("Air+ write %s=%s", key, value)
+        return await self._command({key: value})
+
+    async def set_light_brightness(self, value):
+        """AC3420/AC3421: the app writes D03104 and D03105 together (0 off, 101 auto, 115 low, 123 bright)."""
+        _LOGGER.debug("Air+ write light brightness %s", value)
+        return await self._command({"D03104": value, "D03105": value})
 
     async def reset_filter_clean(self):
         raise HomeAssistantError("Filter resets are not verified for this cloud backend")

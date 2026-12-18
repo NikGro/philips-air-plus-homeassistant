@@ -81,7 +81,7 @@
       "reauth_successful": "Erneute Authentifizierung erfolgreich.",
       "wrong_account": "Bitte mit dem ursprünglichen Philips-Konto anmelden.",
       "no_devices": "In diesem Air+-Konto sind keine Geräte verknüpft.",
-      "unsupported_model": "Dieses Modell wird vom neuen Air+-Cloud-Weg noch nicht unterstützt.",
+      "unsupported_model": "Dieses Modell wird vom neuen Air+-Cloud-Weg noch nicht unterstützt. Ihr Air+-Konto meldet: {devices}. Bitte geben Sie diese Werte in Ihrem GitHub-Issue an.",
       "device_not_found": "Das eingerichtete Gerät ist nicht mehr mit diesem Konto verknüpft.",
       "invalid_device": "Ungültige Geräteauswahl."
     }
@@ -107,6 +107,14 @@
           "enable_mqtt": "Cloud-Verbindung aktivieren"
         }
       }
+    },
+    "error": {
+      "auth_failed": "Authentifizierung fehlgeschlagen. Bitte versuche es erneut.",
+      "cannot_connect": "Verbindung zum Philips Air+ Dienst nicht möglich.",
+      "invalid_token": "Ungültiger Zugriffstoken. Bitte überprüfe deinen Token und versuche es erneut.",
+      "missing_code": "Autorisierungscode ist erforderlich.",
+      "otp_send_failed": "Senden des Bestätigungscodes fehlgeschlagen. Überprüfe deine E-Mail-Adresse und versuche es erneut.",
+      "otp_verify_failed": "Überprüfung des Codes fehlgeschlagen. Stelle sicher, dass du ihn korrekt eingegeben hast."
     }
   },
   "entity": {
@@ -134,6 +142,53 @@
       },
       "diag_d0312c": {
         "name": "Diagnose D0312C"
+      },
+      "humidity": {
+        "name": "Luftfeuchtigkeit"
+      },
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "water_tank": {
+        "name": "Wassertank",
+        "state": {
+          "ok": "OK",
+          "tank_removed": "Tank entnommen",
+          "empty": "Leer",
+          "other": "Sonstiges"
+        }
+      },
+      "target_humidity": {
+        "name": "Ziel-Luftfeuchte"
+      },
+      "wick_hours_total": {
+        "name": "Verdunsterfilter gesamt"
+      },
+      "wick_hours_remaining": {
+        "name": "Verdunsterfilter verbleibend"
+      },
+      "wick_percentage": {
+        "name": "Verdunsterfilter verbleibend %"
+      },
+      "beep": {
+        "name": "Piepton",
+        "state": {
+          "on": "Ein",
+          "off": "Aus",
+          "other": "Sonstiges"
+        }
+      },
+      "light_mode": {
+        "name": "Leuchtmodus",
+        "state": {
+          "off": "Aus",
+          "air_quality": "Luftqualität",
+          "mood_light": "Stimmungsleuchten",
+          "other": "Sonstiges"
+        }
+      },
+      "humidifier_active": {
+        "name": "Befeuchter-Aktivität (unbestätigt)"
       }
     },
     "button": {
@@ -150,6 +205,37 @@
       },
       "led": {
         "name": "LED-Licht"
+      }
+    },
+    "number": {
+      "target_humidity_control": {
+        "name": "Ziel-Luftfeuchte (Einstellung)"
+      }
+    },
+    "select": {
+      "light_mode_control": {
+        "name": "Leuchtmodus (Einstellung)",
+        "state": {
+          "off": "Aus",
+          "air_quality": "Luftqualität",
+          "mood_light": "Stimmungsleuchten"
+        }
+      },
+      "beep_control": {
+        "name": "Piepton (Einstellung)",
+        "state": {
+          "on": "Ein",
+          "off": "Aus"
+        }
+      },
+      "light_brightness_control": {
+        "name": "Leuchthelligkeit (Einstellung)",
+        "state": {
+          "off": "Aus",
+          "auto": "Automatisch",
+          "low": "Niedrig",
+          "bright": "Hell"
+        }
       }
     }
   }
