@@ -194,18 +194,31 @@
         "name": "Voyant LED"
       }
     },
-    "number": {
-      "target_humidity_control": {
-        "name": "Humidité cible (réglage)"
-      }
-    },
     "select": {
+      "target_humidity_control": {
+        "name": "Humidité cible (réglage)",
+        "state": {
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %"
+        }
+      },
       "light_mode_control": {
         "name": "Mode lumineux (réglage)",
         "state": {
           "off": "Éteint",
           "air_quality": "Qualité de l'air",
           "mood_light": "Ambiance"
+        }
+      },
+      "mood_colour_control": {
+        "name": "Couleur d'ambiance (réglage)",
+        "state": {
+          "warm": "Chaud",
+          "dawn": "Aurore",
+          "cool": "Frais",
+          "airy": "Aérien"
         }
       },
       "beep_control": {

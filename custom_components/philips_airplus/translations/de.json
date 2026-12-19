@@ -207,18 +207,31 @@
         "name": "LED-Licht"
       }
     },
-    "number": {
-      "target_humidity_control": {
-        "name": "Ziel-Luftfeuchte (Einstellung)"
-      }
-    },
     "select": {
+      "target_humidity_control": {
+        "name": "Ziel-Luftfeuchte (Einstellung)",
+        "state": {
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %"
+        }
+      },
       "light_mode_control": {
         "name": "Leuchtmodus (Einstellung)",
         "state": {
           "off": "Aus",
           "air_quality": "Luftqualität",
           "mood_light": "Stimmungsleuchten"
+        }
+      },
+      "mood_colour_control": {
+        "name": "Stimmungsleuchten-Farbe (Einstellung)",
+        "state": {
+          "warm": "Warm",
+          "dawn": "Morgenrot",
+          "cool": "Kühl",
+          "airy": "Luftig"
         }
       },
       "beep_control": {
