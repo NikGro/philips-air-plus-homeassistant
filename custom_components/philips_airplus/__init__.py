@@ -25,7 +25,6 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.BUTTON,
     Platform.SWITCH,
-    Platform.NUMBER,
     Platform.SELECT,
 ]
 

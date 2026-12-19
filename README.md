@@ -9,7 +9,7 @@
 
 Fork of [ShorMeneses/philips-airplus-homeassistant](https://github.com/ShorMeneses/philips-airplus-homeassistant),
 with additional device support and a separate Air+ cloud connection for
-**PureProtect 3200 Series (AC3210/12), 3200i (AC3220/10 / AC3221)**, experimentally **PureProtect Water (AC3420/10, AC3421/13)**, the **Series 5000 humidifier (HU5710/00, cloud type Stargazer)** and **AC2221/13** (PureProtect Quiet 2200 Series).
+**PureProtect 3200 Series (AC3210/12), 3200i (AC3220/10 / AC3221)**, experimentally **PureProtect Water (AC3420/10, AC3421/13)**, the **900 Series (AC0950/10)**, the **Series 5000 humidifier (HU5710/00, cloud type Stargazer)** and **AC2221/13** (PureProtect Quiet 2200 Series).
 
 ## Why two connection paths?
 
@@ -107,7 +107,7 @@ CI runs 103 protocol/integration tests with Home Assistant 2026.10.1 and 10 offl
 diagnostic tests, plus the PowerShell self-test. DaConnect regressions include
 real Paho threads connected only to a loopback MQTT fixture; other tests use
 synthetic identifiers and mock transports. They do not control a real purifier.
-See [v1.2.2 beta 7 notes](docs/release-notes-v1.2.2b7.md), [v1.2.2 beta 6 notes](docs/release-notes-v1.2.2b6.md), [v1.2.2 beta 5 notes](docs/release-notes-v1.2.2b5.md), [v1.2.2 beta 4 notes](docs/release-notes-v1.2.2b4.md), [v1.2.2 beta 3 notes](docs/release-notes-v1.2.2b3.md), [v1.2.2 beta 2 notes](docs/release-notes-v1.2.2b2.md), [v1.2.2 beta 1 notes](docs/release-notes-v1.2.2b1.md), [v1.2.1 notes](docs/release-notes-v1.2.1.md), [v1.2.0 notes](docs/release-notes-v1.2.0.md), [v1.2.0 beta 1 notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
+See [v1.2.2 beta 8 notes](docs/release-notes-v1.2.2b8.md), [v1.2.2 beta 7 notes](docs/release-notes-v1.2.2b7.md), [v1.2.2 beta 6 notes](docs/release-notes-v1.2.2b6.md), [v1.2.2 beta 5 notes](docs/release-notes-v1.2.2b5.md), [v1.2.2 beta 4 notes](docs/release-notes-v1.2.2b4.md), [v1.2.2 beta 3 notes](docs/release-notes-v1.2.2b3.md), [v1.2.2 beta 2 notes](docs/release-notes-v1.2.2b2.md), [v1.2.2 beta 1 notes](docs/release-notes-v1.2.2b1.md), [v1.2.1 notes](docs/release-notes-v1.2.1.md), [v1.2.0 notes](docs/release-notes-v1.2.0.md), [v1.2.0 beta 1 notes](docs/release-notes-v1.2.0b1.md), [v1.1.9 notes](docs/release-notes-v1.1.9.md), [v1.1.8 notes](docs/release-notes-v1.1.8.md), [v1.1.7 notes](docs/release-notes-v1.1.7.md), [v1.1.6 notes](docs/release-notes-v1.1.6.md), [v1.1.5 notes](docs/release-notes-v1.1.5.md), [v1.1.4 notes](docs/release-notes-v1.1.4.md), [v1.1.3 notes](docs/release-notes-v1.1.3.md), [v1.1.2 notes](docs/release-notes-v1.1.2.md) and [v1.1.1 lifecycle fixes and testing instructions](docs/release-notes-v1.1.1.md).
 
 Thanks to **@ShorMeneses** for the original integration, **@vraptunovich** for
 AC1715/10 support, **@autowert66** for finding and fixing the DaConnect 403
@@ -115,10 +115,12 @@ AC1715/10 support, **@autowert66** for finding and fixing the DaConnect 403
 ([PR #20](https://github.com/NikGro/philips-air-plus-homeassistant/pull/20)),
 **@hencar74** for the AC2221 report and tests
 ([#16](https://github.com/NikGro/philips-air-plus-homeassistant/issues/16)),
-**@mitri111** for the PureProtect Water report and for testing the beta
+**@mitri111** for the PureProtect Water report, for testing every beta and for the mood light and target humidity findings
 ([#24](https://github.com/NikGro/philips-air-plus-homeassistant/issues/24)),
 **@droebbel** for the Series 5000 humidifier (HU5710/00) report, the detailed device logs and the first code proposal
 ([#36](https://github.com/NikGro/philips-air-plus-homeassistant/issues/36)),
+**@juanalcp** for the 900 Series (AC0950/10) support, tested on his own device
+([PR #38](https://github.com/NikGro/philips-air-plus-homeassistant/pull/38)),
 **@PawelKozarzewski** for the temperature and humidity sensors
 ([PR #28](https://github.com/NikGro/philips-air-plus-homeassistant/pull/28)),
 **@anschuetz** for the AC3210/12 report and test

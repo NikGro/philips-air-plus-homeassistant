@@ -207,18 +207,31 @@
         "name": "LED light"
       }
     },
-    "number": {
-      "target_humidity_control": {
-        "name": "Target humidity setting"
-      }
-    },
     "select": {
+      "target_humidity_control": {
+        "name": "Target humidity setting",
+        "state": {
+          "40": "40 %",
+          "50": "50 %",
+          "60": "60 %",
+          "70": "70 %"
+        }
+      },
       "light_mode_control": {
         "name": "Light mode setting",
         "state": {
           "off": "Off",
           "air_quality": "Air quality",
           "mood_light": "Mood light"
+        }
+      },
+      "mood_colour_control": {
+        "name": "Mood light colour setting",
+        "state": {
+          "warm": "Warm",
+          "dawn": "Dawn",
+          "cool": "Cool",
+          "airy": "Airy"
         }
       },
       "beep_control": {
