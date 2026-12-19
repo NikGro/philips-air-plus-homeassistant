@@ -36,6 +36,7 @@ _SUPPORTED = {
         # 3200i register layout is assumed until diagnostics from a real device confirm it.
         "AC3420/": "Philips PureProtect Water",
         "AC3421/": "Philips PureProtect Water",
+        "AC0950/": "Philips 900 Series",
     },
     "Cobra": {"AC2221/": "Philips PureProtect Quiet 2200 Series"},
     # Issue #36: Series 5000 humidifier, from the reporter's own device logs.
