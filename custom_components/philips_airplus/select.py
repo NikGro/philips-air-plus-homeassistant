@@ -1,4 +1,4 @@
-"""Experimental select controls (AC3420/AC3421, issue #24): target humidity, light and beep."""
+"""Experimental select controls (AC3420/AC3421, issue #24): target humidity, fan mode/speed, light and beep."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -11,12 +11,19 @@ from . import airmatters_model as am
 from .const import DOMAIN
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 
+# Issue #24, beta 7 + beta 8 logs: mood light colour is D03137 while D03135 = 2 (app order warm, Morgenrot, kühl, luftig).
+MOOD_COLOURS = {"warm": 1, "dawn": 2, "cool": 3, "airy": 4}
+# Issue #24, beta 8 log (app writes to D0310C): Auto+ 0, sleep 17, medium 19, turbo 18; manual speed 1-5.
+FAN_MODES = {"auto": "Auto", "sleep": "Sleep", "medium": "Medium", "turbo": "Turbo"}
+FAN_SPEEDS = {str(n): f"Speed{n}" for n in range(1, 6)}
+
 OPTIONS = {
     # Issue #24: the device only accepts 40-70 % (30 and 80 end in full-power mode).
     "target_humidity": {str(v): v for v in am.WATER_TARGET_HUMIDITY},
-    "light_mode": {"off": 0, "air_quality": 1, "mood_light": 2},
-    # Issue #24, beta 7 log: D03137 while D03135 = 2; order as in the app (warm, Morgenrot, kühl, luftig).
-    "mood_colour": {"warm": 1, "dawn": 2, "cool": 3, "airy": 4},
+    "fan_mode": FAN_MODES,
+    "fan_speed": FAN_SPEEDS,
+    # One list like the app's "Leuchtmodi": off, air quality, or mood light in one of four colours.
+    "light_mode": {"off": 0, "air_quality": 1, **{c: ("mood", n) for c, n in MOOD_COLOURS.items()}},
     "beep": {"on": 100, "off": 0},
     "light_brightness": {"off": 0, "auto": 101, "low": 115, "bright": 123},
 }
@@ -25,7 +32,7 @@ DESCRIPTIONS = {
         key=f"{key}_control", translation_key=f"{key}_control", options=list(opts),
         entity_category=EntityCategory.CONFIG,
         icon={"light_mode": "mdi:lightbulb-outline", "beep": "mdi:volume-high", "target_humidity": "mdi:water-percent",
-              "mood_colour": "mdi:palette"}.get(key, "mdi:brightness-6"),
+              "fan_mode": "mdi:fan-auto", "fan_speed": "mdi:fan"}.get(key, "mdi:brightness-6"),
     )
     for key, opts in OPTIONS.items()
 }
@@ -69,16 +76,30 @@ class PhilipsAirplusSelect(CoordinatorEntity, SelectEntity):
 
     @property
     def current_option(self):
-        if self._key == "mood_colour" and (self.coordinator.data or {}).get("device_state", {}).get("D03135") != 2:
-            return None   # the colour only applies while mood light is on
+        state = (self.coordinator.data or {}).get("device_state", {})
+        if self._key in ("fan_mode", "fan_speed"):
+            modes = self.coordinator._model_config.get("modes", {})
+            raw = state.get("D0310C")
+            if raw is None or isinstance(raw, bool):
+                return None
+            return next((o for o, name in OPTIONS[self._key].items() if modes.get(name) == raw), None)
+        if self._key == "light_mode":
+            mode = state.get("D03135")
+            if mode == 2:
+                return next((c for c, n in MOOD_COLOURS.items() if n == state.get("D03137")), None)
+            return {0: "off", 1: "air_quality"}.get(mode) if not isinstance(mode, bool) else None
         raw = self._raw()
         return next((o for o, v in OPTIONS[self._key].items() if v == raw), None)
 
     async def async_select_option(self, option: str) -> None:
-        if self._key == "mood_colour":
-            await self.coordinator.set_mood_colour(OPTIONS[self._key][option])
+        value = OPTIONS[self._key][option]
+        if self._key in ("fan_mode", "fan_speed"):
+            await self.coordinator.set_mode(value)   # verified D0310C path, validated against the model's modes
+            return
+        if self._key == "light_mode" and isinstance(value, tuple):
+            await self.coordinator.set_mood_colour(value[1])   # writes D03135 = 2 with D03137, like the app
             return
         if self._key == "light_brightness":
-            await self.coordinator.set_light_brightness(OPTIONS[self._key][option])
+            await self.coordinator.set_light_brightness(value)
             return
-        await self.coordinator.set_register(am.CONTROL_REGISTERS[self._key], OPTIONS[self._key][option])
+        await self.coordinator.set_register(am.CONTROL_REGISTERS[self._key], value)
