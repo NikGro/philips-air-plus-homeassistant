@@ -37,19 +37,18 @@ def test_rejected_writes(desired):
 
 def test_controls_only_on_water_models():
     for m in ("AC3420/10", "AC3421/13"):
-        assert am.model_config(m, "Unicorn")["controls"] == ["target_humidity", "light_mode", "mood_colour", "beep", "light_brightness"]
+        assert am.model_config(m, "Unicorn")["controls"] == ["target_humidity", "fan_mode", "fan_speed", "light_mode", "beep", "light_brightness"]
     for m in ("AC3210/12", "AC3220/10", "AC3221/13", "AC2221/13", "AC0950/10"):
         t = "Cobra" if m.startswith("AC2221") else "Unicorn"
         assert "controls" not in am.model_config(m, t)
 
 
 def test_option_values_match_sensor_mappings():
-    assert select.OPTIONS["light_mode"] == {v: k for k, v in {0: "off", 1: "air_quality", 2: "mood_light"}.items()} or \
-        {k: v for k, v in select.OPTIONS["light_mode"].items()} == {"off": 0, "air_quality": 1, "mood_light": 2}
-    for k, v in select.OPTIONS["light_mode"].items():
-        assert am.light_mode_state(v) == k
     for k, v in select.OPTIONS["beep"].items():
         assert am.beep_state(v) == k
+    # Off and air quality keep their raw values; the four colours all mean mood light (2) on the sensor.
+    assert am.light_mode_state(select.OPTIONS["light_mode"]["off"]) == "off"
+    assert am.light_mode_state(select.OPTIONS["light_mode"]["air_quality"]) == "air_quality"
 
 
 def test_target_humidity_is_a_dropdown_and_translated():
@@ -63,15 +62,27 @@ def test_target_humidity_is_a_dropdown_and_translated():
         e = json.loads((base / n).read_text())["entity"]
         assert "number" not in e
         assert set(e["select"]["target_humidity_control"]["state"]) == {"40", "50", "60", "70"}
-        assert set(e["select"]["mood_colour_control"]["state"]) == {"warm", "dawn", "cool", "airy"}
+        assert "mood_colour_control" not in e["select"]
+        assert set(e["select"]["fan_mode_control"]["state"]) == {"auto", "sleep", "medium", "turbo"}
+        assert set(e["select"]["fan_speed_control"]["state"]) == {"1", "2", "3", "4", "5"}
         assert set(e["select"]["beep_control"]["state"]) == {"on", "off"}
-        assert set(e["select"]["light_mode_control"]["state"]) == {"off", "air_quality", "mood_light"}
+        assert set(e["select"]["light_mode_control"]["state"]) == {"off", "air_quality", "warm", "dawn", "cool", "airy"}
 
 
-def test_mood_colour_values_from_the_app_log():
-    # Issue #24, beta 7 log: the app writes {D03135: 2, D03137: n}; screenshots: 2 = dawn (Morgenrot), 4 = airy (Luftig).
-    assert select.OPTIONS["mood_colour"] == {"warm": 1, "dawn": 2, "cool": 3, "airy": 4}
-    assert am.CONTROL_REGISTERS["mood_colour"] == "D03137"
+def test_light_mode_is_one_dropdown_like_the_app():
+    # Issue #24, beta 8 test: the app has one "Leuchtmodi" list; colours confirmed by HA writes in the beta 8 log.
+    assert list(select.OPTIONS["light_mode"]) == ["off", "air_quality", "warm", "dawn", "cool", "airy"]
+    assert select.MOOD_COLOURS == {"warm": 1, "dawn": 2, "cool": 3, "airy": 4}
+    assert "mood_colour" not in select.OPTIONS
+
+
+def test_fan_dropdowns_match_the_beta8_log():
+    # Beta 8 log (app writes to D0310C): Auto+ 0, sleep 17, medium 19, turbo 18, manual speed 1-5.
+    assert select.FAN_MODES == {"auto": "Auto", "sleep": "Sleep", "medium": "Medium", "turbo": "Turbo"}
+    assert select.FAN_SPEEDS == {"1": "Speed1", "2": "Speed2", "3": "Speed3", "4": "Speed4", "5": "Speed5"}
+    modes = am.model_config("AC3420/10", "Unicorn")["modes"]
+    assert [modes[v] for v in select.FAN_MODES.values()] == [0, 17, 19, 18]
+    assert [modes[v] for v in select.FAN_SPEEDS.values()] == [1, 2, 3, 4, 5]
 
 
 def _entity(key, state):
@@ -79,21 +90,50 @@ def _entity(key, state):
     ent = object.__new__(select.PhilipsAirplusSelect)
     ent._key = key
     ent.coordinator = SimpleNamespace(data={"device_state": state}, set_mood_colour=mock.AsyncMock(),
-                                      set_register=mock.AsyncMock(), set_light_brightness=mock.AsyncMock())
+                                      set_register=mock.AsyncMock(), set_light_brightness=mock.AsyncMock(),
+                                      set_mode=mock.AsyncMock(), _model_config=am.model_config("AC3420/10", "Unicorn"))
     return ent
 
 
-def test_mood_colour_select_writes_mode_and_colour_together():
-    ent = _entity("mood_colour", {"D03135": 1, "D03137": 1})
-    asyncio.run(ent.async_select_option("airy"))
-    ent.coordinator.set_mood_colour.assert_awaited_once_with(4)
+@pytest.mark.parametrize("option,colour", [("warm", 1), ("dawn", 2), ("cool", 3), ("airy", 4)])
+def test_light_mode_colour_writes_mode_and_colour_together(option, colour):
+    ent = _entity("light_mode", {"D03135": 1, "D03137": 1})
+    asyncio.run(ent.async_select_option(option))
+    ent.coordinator.set_mood_colour.assert_awaited_once_with(colour)
     ent.coordinator.set_register.assert_not_awaited()
 
 
-def test_mood_colour_state_only_while_mood_light_is_on():
-    assert _entity("mood_colour", {"D03135": 2, "D03137": 2}).current_option == "dawn"
-    assert _entity("mood_colour", {"D03135": 1, "D03137": 2}).current_option is None
-    assert _entity("mood_colour", {"D03135": 2, "D03137": 9}).current_option is None
+@pytest.mark.parametrize("option,raw", [("off", 0), ("air_quality", 1)])
+def test_light_mode_off_and_air_quality(option, raw):
+    ent = _entity("light_mode", {"D03135": 2, "D03137": 1})
+    asyncio.run(ent.async_select_option(option))
+    ent.coordinator.set_register.assert_awaited_once_with("D03135", raw)
+    ent.coordinator.set_mood_colour.assert_not_awaited()
+
+
+@pytest.mark.parametrize("state,expected", [({"D03135": 0, "D03137": 2}, "off"), ({"D03135": 1, "D03137": 2}, "air_quality"),
+                                            ({"D03135": 2, "D03137": 1}, "warm"), ({"D03135": 2, "D03137": 4}, "airy"),
+                                            ({"D03135": 2, "D03137": 9}, None), ({"D03135": 2}, None), ({"D03135": 7}, None)])
+def test_light_mode_state(state, expected):
+    assert _entity("light_mode", state).current_option == expected
+
+
+@pytest.mark.parametrize("raw,mode,speed", [(0, "auto", None), (17, "sleep", None), (19, "medium", None), (18, "turbo", None),
+                                            (1, None, "1"), (5, None, "5"), (None, None, None)])
+def test_fan_mode_and_speed_state_from_D0310C(raw, mode, speed):
+    state = {} if raw is None else {"D0310C": raw}
+    assert _entity("fan_mode", state).current_option == mode
+    assert _entity("fan_speed", state).current_option == speed
+
+
+def test_fan_selects_write_through_set_mode():
+    ent = _entity("fan_mode", {"D0310C": 3})
+    asyncio.run(ent.async_select_option("turbo"))
+    ent.coordinator.set_mode.assert_awaited_once_with("Turbo")
+    ent = _entity("fan_speed", {"D0310C": 0})
+    asyncio.run(ent.async_select_option("5"))
+    ent.coordinator.set_mode.assert_awaited_once_with("Speed5")
+    ent.coordinator.set_register.assert_not_awaited()
 
 
 def test_target_humidity_select_state_and_write():

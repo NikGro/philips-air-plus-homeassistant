@@ -217,21 +217,34 @@
           "70": "70 %"
         }
       },
+      "fan_mode_control": {
+        "name": "Ventilatormodus (Einstellung)",
+        "state": {
+          "auto": "Auto+",
+          "sleep": "Ruhemodus",
+          "medium": "Mittel",
+          "turbo": "Turbo"
+        }
+      },
+      "fan_speed_control": {
+        "name": "Ventilatorgeschwindigkeit (Einstellung)",
+        "state": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5"
+        }
+      },
       "light_mode_control": {
         "name": "Leuchtmodus (Einstellung)",
         "state": {
           "off": "Aus",
           "air_quality": "Luftqualität",
-          "mood_light": "Stimmungsleuchten"
-        }
-      },
-      "mood_colour_control": {
-        "name": "Stimmungsleuchten-Farbe (Einstellung)",
-        "state": {
-          "warm": "Warm",
-          "dawn": "Morgenrot",
-          "cool": "Kühl",
-          "airy": "Luftig"
+          "warm": "Stimmungsleuchten: Warm",
+          "dawn": "Stimmungsleuchten: Morgenrot",
+          "cool": "Stimmungsleuchten: Kühl",
+          "airy": "Stimmungsleuchten: Luftig"
         }
       },
       "beep_control": {

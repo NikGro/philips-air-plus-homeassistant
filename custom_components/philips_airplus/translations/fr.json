@@ -204,21 +204,34 @@
           "70": "70 %"
         }
       },
+      "fan_mode_control": {
+        "name": "Mode ventilateur (réglage)",
+        "state": {
+          "auto": "Auto+",
+          "sleep": "Sommeil",
+          "medium": "Moyen",
+          "turbo": "Turbo"
+        }
+      },
+      "fan_speed_control": {
+        "name": "Vitesse du ventilateur (réglage)",
+        "state": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5"
+        }
+      },
       "light_mode_control": {
         "name": "Mode lumineux (réglage)",
         "state": {
           "off": "Éteint",
           "air_quality": "Qualité de l'air",
-          "mood_light": "Ambiance"
-        }
-      },
-      "mood_colour_control": {
-        "name": "Couleur d'ambiance (réglage)",
-        "state": {
-          "warm": "Chaud",
-          "dawn": "Aurore",
-          "cool": "Frais",
-          "airy": "Aérien"
+          "warm": "Ambiance : chaud",
+          "dawn": "Ambiance : aurore",
+          "cool": "Ambiance : frais",
+          "airy": "Ambiance : aérien"
         }
       },
       "beep_control": {
