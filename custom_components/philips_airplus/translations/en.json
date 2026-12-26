@@ -220,6 +220,7 @@
       "fan_mode_control": {
         "name": "Fan mode setting",
         "state": {
+          "manual": "Manual",
           "auto": "Auto+",
           "sleep": "Sleep",
           "medium": "Medium",
@@ -229,6 +230,7 @@
       "fan_speed_control": {
         "name": "Fan speed setting",
         "state": {
+          "auto": "Auto",
           "1": "1",
           "2": "2",
           "3": "3",

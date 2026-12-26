@@ -75,6 +75,15 @@ class PhilipsAirplusSelect(CoordinatorEntity, SelectEntity):
         return (self.coordinator.data or {}).get("device_state", {}).get(am.CONTROL_REGISTERS[self._key])
 
     @property
+    def options(self) -> list[str]:
+        options = self.entity_description.options
+        if self._key in ("fan_mode", "fan_speed"):
+            status = self.current_option
+            if status and status not in options:
+                return [status, *options]
+        return options
+
+    @property
     def current_option(self):
         state = (self.coordinator.data or {}).get("device_state", {})
         if self._key in ("fan_mode", "fan_speed"):
@@ -82,7 +91,13 @@ class PhilipsAirplusSelect(CoordinatorEntity, SelectEntity):
             raw = state.get("D0310C")
             if raw is None or isinstance(raw, bool):
                 return None
-            return next((o for o, name in OPTIONS[self._key].items() if modes.get(name) == raw), None)
+            for option, name in OPTIONS[self._key].items():
+                if modes.get(name) == raw:
+                    return option
+            other = FAN_SPEEDS if self._key == "fan_mode" else FAN_MODES
+            if any(modes.get(name) == raw for name in other.values()):
+                return "manual" if self._key == "fan_mode" else "auto"
+            return None
         if self._key == "light_mode":
             mode = state.get("D03135")
             if mode == 2:
@@ -92,6 +107,9 @@ class PhilipsAirplusSelect(CoordinatorEntity, SelectEntity):
         return next((o for o, v in OPTIONS[self._key].items() if v == raw), None)
 
     async def async_select_option(self, option: str) -> None:
+        # Derived status labels never issue a command, even after a state change.
+        if (self._key, option) in (("fan_mode", "manual"), ("fan_speed", "auto")):
+            return
         value = OPTIONS[self._key][option]
         if self._key in ("fan_mode", "fan_speed"):
             await self.coordinator.set_mode(value)   # verified D0310C path, validated against the model's modes

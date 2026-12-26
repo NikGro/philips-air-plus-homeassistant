@@ -207,6 +207,7 @@
       "fan_mode_control": {
         "name": "Mode ventilateur (réglage)",
         "state": {
+          "manual": "Manuel",
           "auto": "Auto+",
           "sleep": "Sommeil",
           "medium": "Moyen",
@@ -216,6 +217,7 @@
       "fan_speed_control": {
         "name": "Vitesse du ventilateur (réglage)",
         "state": {
+          "auto": "Auto",
           "1": "1",
           "2": "2",
           "3": "3",
