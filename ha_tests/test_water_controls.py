@@ -63,8 +63,8 @@ def test_target_humidity_is_a_dropdown_and_translated():
         assert "number" not in e
         assert set(e["select"]["target_humidity_control"]["state"]) == {"40", "50", "60", "70"}
         assert "mood_colour_control" not in e["select"]
-        assert set(e["select"]["fan_mode_control"]["state"]) == {"auto", "sleep", "medium", "turbo"}
-        assert set(e["select"]["fan_speed_control"]["state"]) == {"1", "2", "3", "4", "5"}
+        assert set(e["select"]["fan_mode_control"]["state"]) == {"auto", "sleep", "medium", "turbo", "manual"}
+        assert set(e["select"]["fan_speed_control"]["state"]) == {"1", "2", "3", "4", "5", "auto"}
         assert set(e["select"]["beep_control"]["state"]) == {"on", "off"}
         assert set(e["select"]["light_mode_control"]["state"]) == {"off", "air_quality", "warm", "dawn", "cool", "airy"}
 
@@ -89,6 +89,7 @@ def _entity(key, state):
     from types import SimpleNamespace
     ent = object.__new__(select.PhilipsAirplusSelect)
     ent._key = key
+    ent.entity_description = select.DESCRIPTIONS[key]
     ent.coordinator = SimpleNamespace(data={"device_state": state}, set_mood_colour=mock.AsyncMock(),
                                       set_register=mock.AsyncMock(), set_light_brightness=mock.AsyncMock(),
                                       set_mode=mock.AsyncMock(), _model_config=am.model_config("AC3420/10", "Unicorn"))
@@ -118,8 +119,9 @@ def test_light_mode_state(state, expected):
     assert _entity("light_mode", state).current_option == expected
 
 
-@pytest.mark.parametrize("raw,mode,speed", [(0, "auto", None), (17, "sleep", None), (19, "medium", None), (18, "turbo", None),
-                                            (1, None, "1"), (5, None, "5"), (None, None, None)])
+@pytest.mark.parametrize("raw,mode,speed", [(0, "auto", "auto"), (17, "sleep", "auto"), (19, "medium", "auto"), (18, "turbo", "auto"),
+                                            *((n, "manual", str(n)) for n in range(1, 6)),
+                                            (99, None, None), (False, None, None), (None, None, None)])
 def test_fan_mode_and_speed_state_from_D0310C(raw, mode, speed):
     state = {} if raw is None else {"D0310C": raw}
     assert _entity("fan_mode", state).current_option == mode
@@ -155,3 +157,12 @@ def test_coordinator_mood_colour_command():
 def test_brightness_values_and_register():
     assert select.OPTIONS["light_brightness"] == {"off": 0, "auto": 101, "low": 115, "bright": 123}
     assert am.CONTROL_REGISTERS["light_brightness"] == "D03105"
+
+
+@pytest.mark.parametrize("key,raw,label", [("fan_speed", 17, "auto"), ("fan_mode", 3, "manual")])
+def test_fan_status_does_not_write(key, raw, label):
+    ent = _entity(key, {"D0310C": raw})
+    assert label in ent.options
+    asyncio.run(ent.async_select_option(label))
+    ent.coordinator.set_mode.assert_not_awaited()
+    ent.coordinator.set_register.assert_not_awaited()

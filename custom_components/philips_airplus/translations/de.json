@@ -220,6 +220,7 @@
       "fan_mode_control": {
         "name": "Ventilatormodus (Einstellung)",
         "state": {
+          "manual": "Manuell",
           "auto": "Auto+",
           "sleep": "Ruhemodus",
           "medium": "Mittel",
@@ -229,6 +230,7 @@
       "fan_speed_control": {
         "name": "Ventilatorgeschwindigkeit (Einstellung)",
         "state": {
+          "auto": "Auto",
           "1": "1",
           "2": "2",
           "3": "3",
