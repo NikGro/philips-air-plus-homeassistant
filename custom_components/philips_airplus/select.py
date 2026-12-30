@@ -48,8 +48,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             return
         added[0] = name
         keys = [k for k in coordinator._model_config.get("controls", []) if k in DESCRIPTIONS]
-        if keys:
-            async_add_entities([PhilipsAirplusSelect(coordinator, entry, DESCRIPTIONS[k], k) for k in keys])
+        entities = [PhilipsAirplusSelect(coordinator, entry, DESCRIPTIONS[k], k) for k in keys]
+        # Profiles with classic keys (AC4236) declare their selects in the model config.
+        entities += [PhilipsAirplusProfileSelect(coordinator, entry, k, spec)
+                     for k, spec in coordinator._model_config.get("selects", {}).items()]
+        if entities:
+            async_add_entities(entities)
 
     unsub = coordinator.async_add_listener(_try_add)
     entry.async_on_unload(unsub)
@@ -121,3 +125,53 @@ class PhilipsAirplusSelect(CoordinatorEntity, SelectEntity):
             await self.coordinator.set_light_brightness(value)
             return
         await self.coordinator.set_register(am.CONTROL_REGISTERS[self._key], value)
+
+
+class PhilipsAirplusProfileSelect(CoordinatorEntity, SelectEntity):
+    """Select backed by one shadow key and an option map from the model profile."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator, entry, key, spec) -> None:
+        super().__init__(coordinator)
+        self._key, self._raw_key = key, spec["key"]
+        # Keyed by str so a value reported as "100" or 2 still matches an int or str key.
+        self._map = {str(raw): option for raw, option in spec["options"].items()}
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{entry.data['device_uuid']}_{key}"
+        self._attr_options = list(self._map.values())
+        self._attr_icon = spec.get("icon")
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.data["device_uuid"])}, "name": entry.data["device_name"],
+                                  "manufacturer": "Philips", "model": coordinator._model_config.get("name")}
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.is_connected
+
+    def _raw(self):
+        return (self.coordinator.data or {}).get("device_state", {}).get(self._raw_key)
+
+    @property
+    def options(self) -> list[str]:
+        # A value set elsewhere (e.g. in the app) is listed so the current state stays visible.
+        raw = self._raw()
+        if raw is not None and not isinstance(raw, bool) and str(raw) not in self._map:
+            return [str(raw), *self._attr_options]
+        return self._attr_options
+
+    @property
+    def current_option(self):
+        raw = self._raw()
+        if raw is None or isinstance(raw, bool):
+            return None
+        return self._map.get(str(raw), str(raw))
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"raw_value": self._raw()}
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self._attr_options:
+            return  # an extra listed value is never written back
+        await self.coordinator.set_property(self._key, option)

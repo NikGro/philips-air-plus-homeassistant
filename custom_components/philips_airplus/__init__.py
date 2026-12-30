@@ -163,6 +163,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    _remove_raw_state_sensor(hass, entry, coordinator)
 
     # Register domain services once (not per entry)
     _ensure_services_registered(hass)
@@ -170,6 +171,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     
     return True
+
+
+def _remove_raw_state_sensor(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:
+    """Drop the Raw data sensor of a read-only entry once its model has a mapping."""
+    config = coordinator._model_config
+    if not config.get("name") or config.get("read_only") or "device_uuid" not in entry.data:
+        return
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.data['device_uuid']}_raw_state")
+    if entity_id:
+        registry.async_remove(entity_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

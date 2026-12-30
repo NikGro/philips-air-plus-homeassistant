@@ -244,7 +244,7 @@ _SAFE_VALUE = re.compile(r"[A-Za-z0-9/._ -]{1,40}")
 
 
 def describe_unsupported(info: dict) -> str:
-    """Return "<model> (type <cloud type>)" for a rejected cloud device.
+    """Return "<model> (type <cloud type>)" for a cloud device without a mapping.
 
     Only the two values needed to add a model; anything else, or anything that does not look
     like a model/type string, is shown as "unknown" so no account data can leak into a log.

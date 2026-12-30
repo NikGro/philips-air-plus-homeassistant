@@ -81,7 +81,6 @@
       "reauth_successful": "Re-authentication successful.",
       "wrong_account": "Sign in with the original Philips account.",
       "no_devices": "No devices are linked to this Air+ account.",
-      "unsupported_model": "This model is not yet supported by the new Air+ cloud backend. Your Air+ account reports: {devices}. Please add these values to your issue on GitHub (Download diagnostics is available after setup).",
       "device_not_found": "The configured device is no longer linked to this account.",
       "invalid_device": "Invalid device selection."
     }
@@ -189,6 +188,36 @@
       },
       "humidifier_active": {
         "name": "Humidifier activity (unconfirmed)"
+      },
+      "filter_prefilter_percentage": {
+        "name": "Pre-filter"
+      },
+      "filter_prefilter_hours_remaining": {
+        "name": "Pre-filter hours remaining"
+      },
+      "filter_hepa_percentage": {
+        "name": "HEPA filter"
+      },
+      "filter_hepa_hours_remaining": {
+        "name": "HEPA filter hours remaining"
+      },
+      "filter_carbon_percentage": {
+        "name": "Active carbon filter"
+      },
+      "filter_carbon_hours_remaining": {
+        "name": "Active carbon filter hours remaining"
+      },
+      "tvoc": {
+        "name": "TVOC"
+      },
+      "rssi": {
+        "name": "Wi-Fi signal"
+      },
+      "error_code": {
+        "name": "Error code"
+      },
+      "raw_state": {
+        "name": "Raw data"
       }
     },
     "button": {
@@ -205,6 +234,12 @@
       },
       "led": {
         "name": "LED light"
+      },
+      "child_lock": {
+        "name": "Child lock"
+      },
+      "display_light": {
+        "name": "Display light"
       }
     },
     "select": {
@@ -264,6 +299,17 @@
           "low": "Low",
           "bright": "Bright"
         }
+      },
+      "preferred_index": {
+        "name": "Preferred index",
+        "state": {
+          "allergen_index": "Allergen index",
+          "pm25": "PM2.5",
+          "gas": "Gas (TVOC)"
+        }
+      },
+      "display_brightness": {
+        "name": "Display brightness"
       }
     }
   }

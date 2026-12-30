@@ -9,7 +9,7 @@
 
 Fork of [ShorMeneses/philips-airplus-homeassistant](https://github.com/ShorMeneses/philips-airplus-homeassistant),
 with additional device support and a separate Air+ cloud connection for
-**PureProtect 3200 Series (AC3210/12), 3200i (AC3220/10 / AC3221)**, experimentally **PureProtect Water (AC3420/10, AC3421/13)**, the **900 Series (AC0950/10)**, the **Series 5000 humidifier (HU5710/00, cloud type Stargazer)** and **AC2221/13** (PureProtect Quiet 2200 Series).
+**PureProtect 3200 Series (AC3210/12), 3200i (AC3220/10 / AC3221)**, experimentally **PureProtect Water (AC3420/10, AC3421/13)**, the **900 Series (AC0950/10)**, the **Series 5000 humidifier (HU5710/00, cloud type Stargazer)**, **AC2221/13** (PureProtect Quiet 2200 Series) and the older **Series 4000i (AC4236)** (cloud type AC4236).
 
 ## Why two connection paths?
 
@@ -64,17 +64,51 @@ GitHub raw content must be reachable during setup; runtime uses Philips/Gigya
 HTTPS and regional AWS IoT on port 443. This backend keeps JWTs and signed URLs
 in memory. Treat configuration backups as account-sensitive.
 
+### Series 4000i (AC4236) on the Air+ cloud
+
+The AC4236 (sold as Series 4000i) is linked to the Air+ app, but its cloud shadow uses the keys of the
+older CoAP devices (`pwr`, `mode`, `om`, `pm25`, `iaql`, `fltsts0`, ...) instead of
+`D03xxx` registers. With the Air+ cloud option it gets:
+
+| Entity | Shadow keys | Notes |
+|---|---|---|
+| Fan | `pwr`, `mode`, `om` | Presets Auto, Sleep, Allergy Sleep, Speed1, Speed2, Turbo. The speed slider steps through Sleep, Speed1, Speed2 and Turbo. |
+| PM2.5, allergen index, TVOC | `pm25`, `iaql`, `tvoc` | |
+| Pre-filter, HEPA filter, active carbon filter | `fltsts0/1/2`, `flttotal0/1/2` | Percentage and hours left. A filter slot that reports `65535` or type `none` is empty; its sensors appear once it reports values. |
+| Error code | `err` | Shown as a hex code. The meaning of the codes is not known. |
+| Wi-Fi signal | `rssi` | dBm |
+| Child lock, display light | `cl`, `uil` | Switches |
+| Display brightness | `aqil` | Select with 0, 25, 50, 75 and 100 %. A value set in the app, such as 10, is shown as an extra option. |
+| Preferred index | `ddp` | Allergen index (`0`), PM2.5 (`1`), gas/TVOC (`2`) |
+
+Mode, speed, switch and brightness values come from the AC4236 class and its
+`PhilipsGenericFan` base class in
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+The `ddp` values come from its map for models with a gas sensor, because the
+AC4236 reports and accepts `2`. The integration only writes the keys and values
+listed in the model profile and rejects anything else before publishing.
+
+### Air+ cloud models without a mapping
+
+A cloud model without a mapping no longer stops the setup. It is added read-only
+with a "Raw data" diagnostic sensor that holds the reported shadow, and with the
+shadow messages in the debug log. Both are redacted like the diagnostics file.
+Attach the integration diagnostics to an issue so the model can be mapped.
+Keep the sensor enabled: with all entities disabled the integration does not
+connect and the diagnostics hold no shadow. Once a later version maps the model,
+the Raw data sensor is removed.
+
 ## Testing and troubleshooting
 
 **Known behaviour, AC2221/13:** with preset Speed5 the device reports fan level 18, the same value as Turbo, and Medium reports 3. The `fan_level` sensor is therefore ambiguous for Speed5; the preset itself (register `D0310C`) is unambiguous.
 
 For **AC1715/10**, use **DaConnect**, then check fan/preset controls and compare
-sensor values with the official app. The new Air+ option currently supports
-Unicorn AC32xx and Cobra AC2221 devices; an unsupported-model result there does not disprove the
-AC1715 mapping. Filter resets are not needed for testing.
+sensor values with the official app. The new Air+ option adds models it has no
+mapping for in read-only mode; that does not disprove the AC1715 mapping. Filter
+resets are not needed for testing.
 
 **Debug mode (v1.2.0 and newer):**
-- **Unsupported model:** If the Air+ cloud setup says the model is not supported, the message and the Home Assistant log (warning level) now list the model and cloud type your account reports, for example `AC3421/13 (type Water)`. Copy that line into your issue. Only these two values are shown; no names, IDs or account data.
+- **Model without a mapping:** The Air+ cloud setup adds it in read-only mode (older versions stop with "not supported") and the Home Assistant log (warning level) lists the model and cloud type your account reports, for example `AC3421/13 (type Water)`. Copy that line into your issue. Only these two values are shown; no names, IDs or account data.
 - **Diagnostics file:** After setup, open the device (or **Settings → Devices & services → Philips Air+ → ⋮**) and choose **Download diagnostics**. The file contains versions, setup option, cloud type, model, connection state and the device's register values. Account data, device IDs, tokens, keys, e-mail addresses, serials, MAC/IP addresses and Wi-Fi names are redacted. Please still skim it before posting.
 
 When reporting a problem, include the integration/HA versions, selected setup

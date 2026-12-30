@@ -1,4 +1,4 @@
-"""Debug mode: rejected devices show type and model, diagnostics redact everything identifying."""
+"""Debug mode: unmapped devices log only type and model, diagnostics redact everything identifying."""
 import json
 import logging
 from unittest.mock import AsyncMock, Mock, patch
@@ -28,15 +28,16 @@ async def _otp(tmp_path, devices):
 
 
 @pytest.mark.asyncio
-async def test_rejected_device_shows_and_logs_only_type_and_model(tmp_path, caplog):
+async def test_unmapped_device_is_offered_and_logs_only_type_and_model(tmp_path, caplog):
     with caplog.at_level(logging.WARNING):
         result = await _otp(tmp_path, [WATER])
-    assert result['type'] == 'abort' and result['reason'] == 'unsupported_model'
-    assert result['description_placeholders'] == {'devices': 'AC3421/13 (type Water)'}
+    assert result['type'] == 'form' and result['step_id'] == 'select_device'
     text = caplog.text
-    assert 'AC3421/13 (type Water)' in text
+    assert 'AC3421/13 (type Water)' in text and 'read-only' in text
     for secret in ('secret_device_id_123', 'Kitchen Water', 'AA:BB:CC:DD:EE:FF', 'owner@example.com', 'test_uid'):
-        assert secret not in text and secret not in json.dumps(result, default=str)
+        assert secret not in text
+    for secret in ('secret_device_id_123', 'AA:BB:CC:DD:EE:FF', 'owner@example.com', 'test_uid'):
+        assert secret not in json.dumps(result, default=str)
 
 
 @pytest.mark.asyncio

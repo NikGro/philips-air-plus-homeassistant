@@ -290,26 +290,24 @@ class PhilipsAirplusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     records = await client.devices()
                     self._cloud_uid = uid
                     self._devices = []
-                    rejected = []
+                    unmapped = []
                     for record in records:
                         info = record["device_info"]
-                        if cloud_model_config(info.get("modelid", ""), info.get("type", "")):
-                            self._devices.append(PhilipsAirplusDevice({
-                                "uuid": record["device_id"], "name": info.get("name") or "Philips purifier",
-                                "type": info["type"], "model": info["modelid"]}))
-                        else:
-                            rejected.append(describe_unsupported(info))
-                    if rejected:
+                        if not cloud_model_config(info.get("modelid", ""), info.get("type", "")):
+                            # Unknown models are added read-only so their shadow can be collected for a mapping.
+                            unmapped.append(describe_unsupported(info))
+                        self._devices.append(PhilipsAirplusDevice({
+                            "uuid": record["device_id"], "name": info.get("name") or "Philips purifier",
+                            "type": info.get("type") or "", "model": info.get("modelid") or ""}))
+                    if unmapped:
                         # Only cloud type and model: no account data, names or device IDs.
                         _LOGGER.warning(
-                            "Air+ cloud device(s) not supported: %s. Please include these values "
+                            "Air+ cloud device(s) without a verified mapping: %s. They are added in "
+                            "read-only mode. Please include these values and the diagnostics "
                             "in a bug report: https://github.com/NikGro/philips-air-plus-homeassistant/issues",
-                            "; ".join(rejected))
+                            "; ".join(unmapped))
                     if not self._devices:
-                        if not records:
-                            return self.async_abort(reason="no_devices")
-                        return self.async_abort(reason="unsupported_model",
-                                                description_placeholders={"devices": ", ".join(rejected)})
+                        return self.async_abort(reason="no_devices")
                     if self._reauth_entry:
                         target = self._reauth_entry.data.get(CONF_DEVICE_UUID)
                         index = next((index for index, device in enumerate(self._devices) if device.uuid == target), None)

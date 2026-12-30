@@ -68,7 +68,6 @@
       "reauth_successful": "Ré-authentification réussie.",
       "wrong_account": "Sign in with the original Philips account.",
       "no_devices": "No devices are linked to this Air+ account.",
-      "unsupported_model": "This model is not yet supported by the new Air+ cloud backend. Your Air+ account reports: {devices}. Please add these values to your issue on GitHub.",
       "device_not_found": "The configured device is no longer linked to this account.",
       "invalid_device": "Invalid device selection."
     }
@@ -176,6 +175,36 @@
       },
       "humidifier_active": {
         "name": "Activité humidificateur (non confirmé)"
+      },
+      "filter_prefilter_percentage": {
+        "name": "Préfiltre"
+      },
+      "filter_prefilter_hours_remaining": {
+        "name": "Préfiltre heures restantes"
+      },
+      "filter_hepa_percentage": {
+        "name": "Filtre HEPA"
+      },
+      "filter_hepa_hours_remaining": {
+        "name": "Filtre HEPA heures restantes"
+      },
+      "filter_carbon_percentage": {
+        "name": "Filtre à charbon actif"
+      },
+      "filter_carbon_hours_remaining": {
+        "name": "Filtre à charbon actif heures restantes"
+      },
+      "tvoc": {
+        "name": "COVT"
+      },
+      "rssi": {
+        "name": "Signal Wi-Fi"
+      },
+      "error_code": {
+        "name": "Code d'erreur"
+      },
+      "raw_state": {
+        "name": "Données brutes"
       }
     },
     "button": {
@@ -192,6 +221,12 @@
       },
       "led": {
         "name": "Voyant LED"
+      },
+      "child_lock": {
+        "name": "Verrouillage enfant"
+      },
+      "display_light": {
+        "name": "Éclairage de l'affichage"
       }
     },
     "select": {
@@ -251,6 +286,17 @@
           "low": "Faible",
           "bright": "Fort"
         }
+      },
+      "preferred_index": {
+        "name": "Indice affiché",
+        "state": {
+          "allergen_index": "Indice allergènes",
+          "pm25": "PM2.5",
+          "gas": "Gaz (COVT)"
+        }
+      },
+      "display_brightness": {
+        "name": "Luminosité de l'affichage"
       }
     }
   }
