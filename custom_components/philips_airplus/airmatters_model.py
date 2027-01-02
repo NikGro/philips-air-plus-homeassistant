@@ -50,13 +50,17 @@ _STARGAZER = {
     "properties": {"power": "D03102", "mode": "D0310C", "fan_level": "D0310D",
                    "humidity": "D03125", "temperature": "D03224",
                    "water_tank": "D03240", "target_humidity": "D03128",
+                   "beep": "D03130", "stargazer_light": "D03135",
+                   "stargazer_brightness": "D03105", "stargazer_timer_remaining": "D03211",
                    "filter_clean_nominal": "D05207", "filter_clean_remaining": "D0520D",
                    "filter_replace_nominal": "D05408", "filter_replace_remaining": "D0540E"},
     "sensors": ["fan_level", "humidity", "temperature", "water_tank", "target_humidity",
+                "beep", "stargazer_light", "stargazer_brightness", "stargazer_timer_remaining",
                 "filter_clean_percentage", "filter_clean_hours_remaining",
                 "filter_replace_percentage", "filter_replace_hours_remaining"],
     # Tank bitmask of this model: 0 ok, 0xC100 empty, 0xC400 removed (differs from the AC3420/AC3421).
     "tank_states": {0x0000: "ok", 0xC100: "empty", 0xC400: "tank_removed"},
+    "beep_on_value": 1,
     # Writes other than power and mode are not verified from Home Assistant on this model.
     "buttons": [], "switches": [],
 }
@@ -85,10 +89,10 @@ def light_mode_state(raw) -> str | None:
     return LIGHT_MODES.get(int(raw), "other")
 
 
-def beep_state(raw) -> str | None:
+def beep_state(raw, on_value=100) -> str | None:
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return None
-    return {100: "on", 0: "off"}.get(int(raw), "other")
+    return {on_value: "on", 0: "off"}.get(raw, "other")
 
 
 WATER_TANK_STATES = {0x0000: "ok", 0x8000: "tank_removed", 0xC100: "empty"}

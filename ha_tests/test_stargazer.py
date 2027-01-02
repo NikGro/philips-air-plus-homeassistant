@@ -86,3 +86,32 @@ def test_humidity_range_for_water_models():
     for v in (30, 80, 45, True, 50.0):
         with pytest.raises(AirCloudError):
             asyncio.run(t.update({"D03128": v}))
+
+
+@pytest.mark.parametrize("capture,key,value", [
+    ("tank_normal", "stargazer_light", "off"),
+    ("light_humidity", "stargazer_light", "humidity"),
+    ("light_warm", "stargazer_light", "warm"),
+    ("light_dawn", "stargazer_light", "dawn"),
+    ("light_cool", "stargazer_light", "cool"),
+    ("light_airy", "stargazer_light", "airy"),
+    ("timer_1h", "stargazer_light", "off"),  # stale ambience code
+    ("tank_normal", "stargazer_brightness", "off"),
+    ("brightness_low", "stargazer_brightness", "low"),
+    ("light_airy", "stargazer_brightness", "high"),
+    ("beep_off", "beep", "off"),
+    ("timer_6h", "beep", "on"),
+    ("tank_normal", "stargazer_timer_remaining", 0),
+    ("timer_1h", "stargazer_timer_remaining", 60),
+    ("timer_6h", "stargazer_timer_remaining", 360),
+    ("beep_off", "stargazer_timer_remaining", 359),
+])
+def test_read_only_settings(capture, key, value):
+    cfg = am.model_config("HU5710/00", "Stargazer")
+    assert key in cfg["sensors"]
+    if key.startswith("stargazer_"):
+        assert key not in am.model_config("AC3420/10", "Unicorn")["sensors"]
+    ent = object.__new__(sensor.PhilipsAirplusSensor)
+    ent.entity_description = sensor.ALL_SENSOR_DESCRIPTIONS[key]
+    ent.coordinator = SimpleNamespace(data={"device_state": FIXTURES[capture]}, _model_config=cfg)
+    assert ent.native_value == value
