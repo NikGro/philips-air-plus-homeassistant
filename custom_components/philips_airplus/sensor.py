@@ -138,6 +138,18 @@ ALL_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         key="light_mode", translation_key="light_mode", device_class=SensorDeviceClass.ENUM,
         options=["off", "air_quality", "mood_light", "other"], icon="mdi:lightbulb-outline",
     ),
+    "stargazer_light": SensorEntityDescription(
+        key="stargazer_light", translation_key="stargazer_light", device_class=SensorDeviceClass.ENUM,
+        options=["off", "humidity", "warm", "dawn", "cool", "airy", "other"], icon="mdi:lightbulb-outline",
+    ),
+    "stargazer_brightness": SensorEntityDescription(
+        key="stargazer_brightness", translation_key="stargazer_brightness", device_class=SensorDeviceClass.ENUM,
+        options=["off", "low", "high", "other"], icon="mdi:brightness-6",
+    ),
+    "stargazer_timer_remaining": SensorEntityDescription(
+        key="stargazer_timer_remaining", translation_key="stargazer_timer_remaining",
+        device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.MINUTES,
+    ),
     "humidifier_active": SensorEntityDescription(
         key="humidifier_active", translation_key="humidifier_active", entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:help-circle-outline",
@@ -254,7 +266,20 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
             if key == "light_mode":
                 return airmatters_model.light_mode_state(val)
             if key == "beep":
-                return airmatters_model.beep_state(val)
+                return airmatters_model.beep_state(val, self.coordinator._model_config.get("beep_on_value", 100))
+            if key == "stargazer_light":
+                if type(val) is not int:
+                    return None
+                if val == 2:
+                    colour = device_state.get("D03137")
+                    if type(colour) is not int:
+                        return None
+                    return {1: "warm", 2: "dawn", 3: "cool", 4: "airy"}.get(colour, "other")
+                return {0: "off", 1: "humidity"}.get(val, "other")
+            if key == "stargazer_brightness":
+                return {0: "off", 115: "low", 123: "high"}.get(val, "other") if type(val) is int else None
+            if key == "stargazer_timer_remaining":
+                return val if type(val) is int and val >= 0 else None
             return val
 
         return None

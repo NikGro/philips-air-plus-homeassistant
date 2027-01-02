@@ -119,6 +119,30 @@
   },
   "entity": {
     "sensor": {
+      "stargazer_light": {
+        "name": "Lichtmodus",
+        "state": {
+          "off": "Aus",
+          "humidity": "Luftfeuchtigkeit",
+          "warm": "Warm",
+          "dawn": "Morgendämmerung",
+          "cool": "Kühl",
+          "airy": "Luftig",
+          "other": "Sonstiges"
+        }
+      },
+      "stargazer_brightness": {
+        "name": "Lichthelligkeit",
+        "state": {
+          "off": "Aus",
+          "low": "Niedrig",
+          "high": "Hoch",
+          "other": "Sonstiges"
+        }
+      },
+      "stargazer_timer_remaining": {
+        "name": "Timer-Restzeit"
+      },
       "filter_replace_percentage": {
         "name": "Filterwechsel"
       },
