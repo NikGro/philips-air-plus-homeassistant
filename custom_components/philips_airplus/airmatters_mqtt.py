@@ -5,7 +5,6 @@ import asyncio
 from collections.abc import Callable
 import json
 import logging
-import re
 import secrets
 import ssl
 
@@ -13,7 +12,7 @@ import paho.mqtt.client as mqtt
 
 from .airmatters import AirCloudError, CloudConnection
 from .airmatters_model import WATER_TARGET_HUMIDITY
-from .redact import clean_mapping
+from .redact import reviewed_fields, reviewed_payload
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -126,7 +125,7 @@ class AirCloudMQTT:
         if self._log_payloads and _LOGGER.isEnabledFor(logging.DEBUG):
             # Topic suffix only, so the device ID in the topic is not logged.
             _LOGGER.debug("Air+ shadow message on %s: %s", topic[len(prefix):],
-                          json.dumps(clean_mapping(payload), sort_keys=True, default=str)[:20000])
+                          json.dumps(reviewed_payload(payload), sort_keys=True))
         token = payload.get("clientToken")
         pending = self._pending.get(token) if isinstance(token, str) else None
         if pending and topic == prefix + "/" + pending[0] + "/rejected":
@@ -163,13 +162,12 @@ class AirCloudMQTT:
         """Debug only: register changes and desired values, so a user can capture what the app changes."""
         if not _LOGGER.isEnabledFor(logging.DEBUG) or not isinstance(state, dict):
             return
-        def regs(d):
-            return {k: v for k, v in d.items() if isinstance(k, str) and re.fullmatch(r"D0[0-9A-Z]{3,4}", k)} if isinstance(d, dict) else {}
-        reported, desired = regs(state.get("reported")), regs(state.get("desired"))
-        changed = {k: v for k, v in reported.items() if self._reported.get(k) != v}
+        reported, desired = state.get("reported"), reviewed_fields(state.get("desired"))
+        changed = reviewed_fields({k: v for k, v in reported.items() if self._reported.get(k) != v}
+                                  if isinstance(reported, dict) else None)
         if changed or desired:
             _LOGGER.debug("Air+ shadow %s: reported changes=%s desired=%s", topic.rsplit("/", 1)[-1],
-                          clean_mapping(changed), clean_mapping(desired))
+                          changed, desired)
 
     async def connect(self):
         try:

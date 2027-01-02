@@ -234,14 +234,14 @@ def test_mapped_entry_keeps_profile_when_device_list_lacks_model_or_type(info):
     assert c._model_config["protocol"] == "classic"
 
 
-def test_raw_state_sensor_redacts_and_skips_recorder():
+def test_raw_state_sensor_shows_reviewed_fields_and_skips_recorder():
     from custom_components.philips_airplus.sensor import PhilipsAirplusRawStateSensor
     c = _coordinator({"pwr": "1", "DeviceId": "secret_id", "D01S03": "Bedroom"}, "AC9999/10", "Mystery")
     c._closing, c._online, c._has_state, c._mqtt = False, True, True, Mock(connected=True)
     sensor = object.__new__(PhilipsAirplusRawStateSensor)
     sensor.coordinator = c
     attrs = sensor.extra_state_attributes
-    assert sensor.native_value == 3 and attrs["reported"]["pwr"] == "1"
+    assert sensor.native_value == 3 and attrs["reported"] == {"pwr": "1"} and attrs["omitted_fields"] == 2
     assert "secret_id" not in str(attrs) and "Bedroom" not in str(attrs)
     assert {"reported", "last_update"} <= PhilipsAirplusRawStateSensor._unrecorded_attributes
     assert c._model_config["name"] == "Philips AC9999/10 (type Mystery)"

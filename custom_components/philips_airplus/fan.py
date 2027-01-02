@@ -17,6 +17,7 @@ from homeassistant.util.percentage import (
     percentage_to_ordered_list_item,
 )
 
+from .redact import reviewed_value
 from .const import (
     DOMAIN,
     PRESET_MODE_MANUAL,
@@ -210,7 +211,8 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         
         raw_mode = self._get_device_property(PROP_MODE)
         if raw_mode is not None:
-            attributes["raw_mode"] = raw_mode
+            mode_key = self.coordinator._model_config.get("properties", {}).get(PROP_MODE)
+            attributes["raw_mode"] = reviewed_value(mode_key, raw_mode)
         
         attributes["connected"] = self.coordinator.is_connected
         

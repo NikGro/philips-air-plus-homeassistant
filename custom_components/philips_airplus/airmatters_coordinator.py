@@ -147,8 +147,8 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         self._model_config = config
         self._online = info.get("is_online") is True
         if self.is_read_only:
-            _LOGGER.debug("Air+ read-only %s: account reports is_online=%s, device_info keys=%s",
-                          self._model_config.get("name"), info.get("is_online"), sorted(info))
+            _LOGGER.debug("Air+ read-only %s: account reports is_online=%s, %d device_info fields",
+                          self._model_config.get("name"), self._online, len(info))
 
     async def _async_setup(self):
         try:

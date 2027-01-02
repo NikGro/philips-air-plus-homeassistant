@@ -8,6 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import airmatters_model as am
+from .redact import OMITTED, reviewed_value
 from .const import DOMAIN
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 
@@ -150,22 +151,24 @@ class PhilipsAirplusProfileSelect(CoordinatorEntity, SelectEntity):
         return self.coordinator.is_connected
 
     def _raw(self):
-        return (self.coordinator.data or {}).get("device_state", {}).get(self._raw_key)
+        """Reported value, or None if it is neither an option nor a reviewed value."""
+        raw = (self.coordinator.data or {}).get("device_state", {}).get(self._raw_key)
+        if raw is None or isinstance(raw, bool):
+            return None
+        return raw if str(raw) in self._map or reviewed_value(self._raw_key, raw) != OMITTED else None
 
     @property
     def options(self) -> list[str]:
         # A value set elsewhere (e.g. in the app) is listed so the current state stays visible.
         raw = self._raw()
-        if raw is not None and not isinstance(raw, bool) and str(raw) not in self._map:
+        if raw is not None and str(raw) not in self._map:
             return [str(raw), *self._attr_options]
         return self._attr_options
 
     @property
     def current_option(self):
         raw = self._raw()
-        if raw is None or isinstance(raw, bool):
-            return None
-        return self._map.get(str(raw), str(raw))
+        return None if raw is None else self._map.get(str(raw), str(raw))
 
     @property
     def extra_state_attributes(self) -> dict:

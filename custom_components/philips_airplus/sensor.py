@@ -30,7 +30,7 @@ except ImportError:  # older Home Assistant without UnitOfDensity
     MICROGRAMS_PER_CUBIC_METER = "µg/m³"
 
 from . import airmatters_model
-from .redact import clean_mapping
+from .redact import omitted_count, reviewed_fields, reviewed_value
 from .const import DOMAIN
 from .coordinator import PhilipsAirplusDataCoordinator
 
@@ -293,7 +293,8 @@ async def async_setup_entry(
 class PhilipsAirplusRawStateSensor(CoordinatorEntity, SensorEntity):
     """Reported cloud shadow of a model without a mapping.
 
-    The state is the number of reported keys. The attributes hold the redacted shadow.
+    The state is the number of reported keys. The attributes hold the reviewed
+    fields (see redact.py) and the number of omitted ones.
     """
 
     _attr_has_entity_name = True
@@ -331,7 +332,8 @@ class PhilipsAirplusRawStateSensor(CoordinatorEntity, SensorEntity):
         return {
             "connected": self.coordinator.is_connected,
             "last_update": last.isoformat() if last else None,
-            "reported": dict(sorted(clean_mapping(data.get("device_state") or {}).items())),
+            "reported": dict(sorted(reviewed_fields(data.get("device_state")).items())),
+            "omitted_fields": omitted_count(data.get("device_state")),
         }
 
     def _handle_coordinator_update(self) -> None:
@@ -412,11 +414,12 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
         key = self.entity_description.key
         if key == "water_tank" and self.coordinator.data:
             raw_id = self.coordinator._model_config.get("properties", {}).get("water_tank")
-            return {"raw_value": self.coordinator.data.get("device_state", {}).get(raw_id)}
+            raw = self.coordinator.data.get("device_state", {}).get(raw_id)
+            return {"raw_value": None if raw is None else reviewed_value(raw_id, raw)}
         if key == "error_code" and self.coordinator.data:
-            raw = self.coordinator.data.get("device_state", {}).get(
-                self.coordinator._model_config.get("properties", {}).get(key))
-            return {"raw_value": raw} if raw is not None else {}
+            raw_id = self.coordinator._model_config.get("properties", {}).get(key)
+            raw = self.coordinator.data.get("device_state", {}).get(raw_id)
+            return {"raw_value": reviewed_value(raw_id, raw)} if raw is not None else {}
         if not key.startswith("filter_") or not self.coordinator.data:
             return {}
 
@@ -425,6 +428,7 @@ class PhilipsAirplusSensor(CoordinatorEntity, SensorEntity):
         if key.endswith("_percentage") and f"{kind}_hours_total" in filter_info:
             attrs = {"total_hours": filter_info[f"{kind}_hours_total"]}
             if f"{kind}_type" in filter_info:
-                attrs["filter_type"] = filter_info[f"{kind}_type"]
+                type_key = {"hepa": "fltt1", "carbon": "fltt2"}.get(kind)
+                attrs["filter_type"] = reviewed_value(type_key, filter_info[f"{kind}_type"])
             return attrs
         return {}

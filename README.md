@@ -91,8 +91,9 @@ listed in the model profile and rejects anything else before publishing.
 ### Air+ cloud models without a mapping
 
 A cloud model without a mapping no longer stops the setup. It is added read-only
-with a "Raw data" diagnostic sensor that holds the reported shadow, and with the
-shadow messages in the debug log. Both are redacted like the diagnostics file.
+with a "Raw data" diagnostic sensor and with the shadow messages in the debug log.
+Both show the same as the diagnostics file: only fields and values on the allow
+list in `redact.py`. Other fields are counted, their names and values are not shown.
 Attach the integration diagnostics to an issue so the model can be mapped.
 Keep the sensor enabled: with all entities disabled the integration does not
 connect and the diagnostics hold no shadow. Once a later version maps the model,
@@ -109,7 +110,7 @@ resets are not needed for testing.
 
 **Debug mode (v1.2.0 and newer):**
 - **Model without a mapping:** The Air+ cloud setup adds it in read-only mode (older versions stop with "not supported") and the Home Assistant log (warning level) lists the model and cloud type your account reports, for example `AC3421/13 (type Water)`. Copy that line into your issue. Only these two values are shown; no names, IDs or account data.
-- **Diagnostics file:** After setup, open the device (or **Settings → Devices & services → Philips Air+ → ⋮**) and choose **Download diagnostics**. The file contains versions, setup option, cloud type, model, connection state and the device's register values. Account data, device IDs, tokens, keys, e-mail addresses, serials, MAC/IP addresses and Wi-Fi names are redacted. Please still skim it before posting.
+- **Diagnostics file:** After setup, open the device (or **Settings → Devices & services → Philips Air+ → ⋮**) and choose **Download diagnostics**. The file contains versions, setup option, cloud type, model, connection state and the reviewed fields of the device state (allow list in `redact.py`) with their values. Other fields are only counted. Config entry data and options are not included. Please still skim it before posting.
 
 When reporting a problem, include the integration/HA versions, selected setup
 option, exact error, and whether the device is missing from discovery, has no
