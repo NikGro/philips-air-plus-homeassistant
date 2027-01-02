@@ -43,6 +43,17 @@ def build_report(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     state_source = getattr(coordinator, "device_state", None)
     if state_source is None and coordinator is not None:
         state_source = getattr(coordinator, "data", None)
+    # Issue #44: no register identifiers or values have been reviewed for these devices.
+    # Include bounded numeric samples only for these exact pairs.
+    for cloud_type, model in (("Babel", "CX7550/01"), ("Trident", "CX3550/01")):
+        if (entry.data.get(CONF_DEVICE_TYPE), entry.data.get(CONF_DEVICE_MODEL)) == (cloud_type, model):
+            return {
+                "samples": getattr(coordinator, "fan_samples", []),
+                "cloud_type": cloud_type,
+                "model": model,
+                "model_supported": False,
+                "shadow_available": isinstance(state_source, dict) and bool(state_source),
+            }
     shadow = clean_mapping(state_source) if isinstance(state_source, dict) else {}
     known = set()
     for group in ("properties", "ports"):

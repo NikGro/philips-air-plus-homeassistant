@@ -67,6 +67,9 @@ class AirCloudCoordinator(DataUpdateCoordinator):
     def _state_received(self, transport, state):
         if self._closing or self._mqtt is not transport:
             return
+        if self.is_read_only:
+            from .fan_capture import capture
+            self.fan_samples = capture(getattr(self, 'fan_samples', []), state)
         self._device_state = dict(state)
         self._has_state = True
         self.async_set_updated_data(self._snapshot())
@@ -126,7 +129,7 @@ class AirCloudCoordinator(DataUpdateCoordinator):
                 lambda state: self._state_received(transport, state),
                 lambda: self._disconnected(transport), ssl_context=self._ssl_context,
                 extra_modes=self._model_config.get("extra_modes", ()),
-                log_payloads=self.is_read_only)
+                metadata_only=self.is_read_only)
             self._mqtt = transport
             try:
                 await transport.connect()
@@ -147,8 +150,7 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         self._model_config = config
         self._online = info.get("is_online") is True
         if self.is_read_only:
-            _LOGGER.debug("Air+ read-only %s: account reports is_online=%s, device_info keys=%s",
-                          self._model_config.get("name"), info.get("is_online"), sorted(info))
+            _LOGGER.debug("Air+ read-only account reports online=%s", self._online)
 
     async def _async_setup(self):
         try:
@@ -163,13 +165,12 @@ class AirCloudCoordinator(DataUpdateCoordinator):
             await self._mqtt.read()
         except AirCloudAuthError:
             raise
-        except AirCloudError as error:
+        except AirCloudError:
             # In read-only mode an empty or rejected shadow keeps the entity. The connection
             # stays open so pushed /update/documents messages can still arrive.
             if not self.is_read_only or not (self._mqtt and self._mqtt.connected):
                 raise
-            _LOGGER.debug("Air+ read-only %s: shadow get failed (%s); waiting for pushed updates",
-                          self._model_config.get("name"), error)
+            _LOGGER.debug("Air+ read-only shadow get failed; waiting for pushed updates")
 
     async def _async_update_data(self):
         async with self._update_lock:

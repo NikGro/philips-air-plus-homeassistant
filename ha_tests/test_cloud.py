@@ -390,7 +390,7 @@ async def test_coordinator_builds_ssl_context_in_executor_once(tmp_path):
         coordinator = AirCloudCoordinator(hass, config)
     coordinator._client.connection = AsyncMock(return_value=CONNECTION)
     contexts = []
-    def factory(connection, on_state, on_disconnect, *, ssl_context=None, extra_modes=(), log_payloads=False):
+    def factory(connection, on_state, on_disconnect, *, ssl_context=None, extra_modes=(), metadata_only=False):
         contexts.append(ssl_context)
         transport = Mock(connected=False); transport.connect = AsyncMock(); transport.close = AsyncMock()
         return transport

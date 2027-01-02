@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><title>Air+ fan diagnostics</title>
+<style>body{max-width:48rem;margin:5vh auto;font:18px system-ui;padding:1rem}pre{overflow:auto;background:#eee;padding:1rem}</style>
+<h1>Air+ fan diagnostics · #44</h1>
+<p>Select the Home Assistant diagnostics JSON files for your fans. Nothing is uploaded. Review the preview below, then download the ZIP.</p>
+<input id=files type=file multiple accept=".json"><p id=statusText></p><a hidden id=save download="fans.zip">Download fans.zip</a><pre id=preview></pre>
+<script>
+function clean({data}) {
+  const model=data.model;
+  if(!['CX7550/01','CX3550/01'].includes(model)) throw Error('Please select fan diagnostics only.');
+  const samples=data.samples.map(row=>Object.fromEntries(Object.entries(row).filter(([k,v])=>
+    /^(D[0-9A-F]{5}|pwr|om|mode|osc)$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=255)));
+  if(new Set(samples.filter(s=>Object.keys(s).length).map(s=>JSON.stringify(s))).size<2)
+    throw Error(model+': no changes found. Try changing speed, wait and download diagnostics again.');
+  return {model,samples};
+}
+// ZIP with one uncompressed JSON member.
+function zip(text){
+  const encode=s=>[...new TextEncoder().encode(s)], name=encode('fans.json'), bytes=encode(text);
+  const w=n=>[n&255,(n>>>8)&255], d=n=>[...w(n),...w(n>>>16)];
+  let crc=-1;
+  for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+  const fields=[...w(20),...d(0),...w(0),...w(33),...d(~crc),...d(bytes.length),...d(bytes.length),...w(name.length),...w(0)];
+  const local=[...d(0x04034b50),...fields,...name,...bytes];
+  const central=[...d(0x02014b50),...w(20),...fields,...d(0),...d(0),...w(0),...d(0),...name];
+  return new Uint8Array([...local,...central,...d(0x06054b50),...d(0),...w(1),...w(1),...d(central.length),...d(local.length),...w(0)]);
+}
+files.onchange=async()=>{
+  save.hidden=true; preview.textContent=statusText.textContent='';
+  try{
+    const reports=[];
+    for(const f of files.files) reports.push(clean(JSON.parse(await f.text())));
+    if(!reports.length)return;
+    preview.textContent=JSON.stringify(reports,null,2);
+    save.href=URL.createObjectURL(new Blob([zip(preview.textContent)],{type:'application/zip'}));save.hidden=false;
+  }catch(e){statusText.textContent=e.message;}
+};
+</script>

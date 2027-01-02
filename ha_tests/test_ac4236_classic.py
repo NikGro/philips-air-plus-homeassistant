@@ -135,16 +135,17 @@ def test_writable_allow_list_checks_type_and_value():
 
 def test_raw_shadow_log_drops_identifiers(caplog):
     t = object.__new__(m.AirCloudMQTT)
-    t._closed, t._log_payloads, t._prefix, t._pending, t._reported, t._version = False, True, "p", {}, {}, -1
+    t._closed, t._metadata_only, t._prefix, t._pending, t._reported, t._version = False, True, "p", {}, {}, -1
     t._on_state = lambda state: None
-    reported = {"DeviceId": "secret_id", "name": "Kitchen", "pwr": "1", "D01S03": "Bedroom",
+    reported = {"DeviceId": "secret_id", "name": "Kitchen", "pwr": "1", "D01234": 87354621, "opaque_key": "opaque_value", "D01S03": "Bedroom",
                 "D01S0D": "123456789012", "wifi_ssid": "HomeNet", "MacAddress": "mac_secret", "serialNumber": "SN1",
                 "productId": "prod_secret", "enduserId": "user_secret", "ipaddr": "ip_secret", "id": "AA:BB:CC:DD:EE:FF"}
     payload = {"state": {"reported": reported},
                "metadata": {"reported": {"DeviceId": {"timestamp": 1}}}, "version": 1, "clientToken": "tok"}
     with caplog.at_level(logging.DEBUG, logger=m.__name__):
         t._handle_message("p/get/accepted", payload)
-    assert '"pwr": "1"' in caplog.text
+    assert "Air+ read-only shadow received" in caplog.text
+    assert all(value not in caplog.text for value in ("D01234", "87354621", "opaque_key", "opaque_value"))
     for secret in ("secret_id", "Kitchen", "Bedroom", "123456789012", "HomeNet", "mac_secret", "SN1", "prod_secret", "user_secret",
                    "ip_secret", "AA:BB:CC:DD:EE:FF", "tok"):
         assert secret not in caplog.text
@@ -241,9 +242,9 @@ def test_raw_state_sensor_redacts_and_skips_recorder():
     sensor = object.__new__(PhilipsAirplusRawStateSensor)
     sensor.coordinator = c
     attrs = sensor.extra_state_attributes
-    assert sensor.native_value == 3 and attrs["reported"]["pwr"] == "1"
+    assert sensor.native_value == 3 and set(attrs) == {"connected", "last_update"}
     assert "secret_id" not in str(attrs) and "Bedroom" not in str(attrs)
-    assert {"reported", "last_update"} <= PhilipsAirplusRawStateSensor._unrecorded_attributes
+    assert {"last_update"} <= PhilipsAirplusRawStateSensor._unrecorded_attributes
     assert c._model_config["name"] == "Philips AC9999/10 (type Mystery)"
 
 

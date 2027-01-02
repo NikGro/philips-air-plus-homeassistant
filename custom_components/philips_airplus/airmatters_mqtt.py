@@ -27,10 +27,10 @@ class AirCloudMQTT:
     def __init__(self, connection: CloudConnection, on_state: Callable[[dict], None],
                  on_disconnect: Callable[[], None], *, ssl_context: ssl.SSLContext | None = None,
                  client_factory=mqtt.Client, extra_modes: tuple = (),
-                 log_payloads: bool = False):
+                 metadata_only: bool = False):
         self._extra_modes = tuple(extra_modes)  # model-specific mode values, see airmatters_model
         self._connection = connection
-        self._log_payloads = log_payloads
+        self._metadata_only = metadata_only
         self._on_state = on_state
         self._on_disconnect = on_disconnect
         self._loop = asyncio.get_running_loop()
@@ -123,10 +123,6 @@ class AirCloudMQTT:
                         ("/get/accepted", "/get/rejected", "/update/documents",
                          "/update/accepted", "/update/rejected")}:
             return
-        if self._log_payloads and _LOGGER.isEnabledFor(logging.DEBUG):
-            # Topic suffix only, so the device ID in the topic is not logged.
-            _LOGGER.debug("Air+ shadow message on %s: %s", topic[len(prefix):],
-                          json.dumps(clean_mapping(payload), sort_keys=True, default=str)[:20000])
         token = payload.get("clientToken")
         pending = self._pending.get(token) if isinstance(token, str) else None
         if pending and topic == prefix + "/" + pending[0] + "/rejected":
@@ -139,7 +135,10 @@ class AirCloudMQTT:
         if not isinstance(document, dict):
             return
         state = document.get("state")
-        self._log_changes(topic, state)
+        if self._metadata_only:
+            _LOGGER.debug("Air+ read-only shadow received")
+        else:
+            self._log_changes(topic, state)
         reported = state.get("reported") if isinstance(state, dict) else None
         version = document.get("version")
         if isinstance(reported, dict) and isinstance(version, int) and not isinstance(version, bool) and version >= self._version:

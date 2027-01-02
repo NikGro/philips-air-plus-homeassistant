@@ -30,7 +30,6 @@ except ImportError:  # older Home Assistant without UnitOfDensity
     MICROGRAMS_PER_CUBIC_METER = "µg/m³"
 
 from . import airmatters_model
-from .redact import clean_mapping
 from .const import DOMAIN
 from .coordinator import PhilipsAirplusDataCoordinator
 
@@ -293,15 +292,15 @@ async def async_setup_entry(
 class PhilipsAirplusRawStateSensor(CoordinatorEntity, SensorEntity):
     """Reported cloud shadow of a model without a mapping.
 
-    The state is the number of reported keys. The attributes hold the redacted shadow.
+    The state is the number of reported keys. Unverified keys and values are not exposed.
     """
 
     _attr_has_entity_name = True
     _attr_translation_key = "raw_state"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:code-json"
-    # The shadow can be large and last_update changes on every poll; keep both out of the recorder.
-    _unrecorded_attributes = frozenset({"reported", "last_update"})
+    # Keep the frequently changing timestamp out of the recorder.
+    _unrecorded_attributes = frozenset({"last_update"})
 
     def __init__(self, coordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
@@ -331,7 +330,6 @@ class PhilipsAirplusRawStateSensor(CoordinatorEntity, SensorEntity):
         return {
             "connected": self.coordinator.is_connected,
             "last_update": last.isoformat() if last else None,
-            "reported": dict(sorted(clean_mapping(data.get("device_state") or {}).items())),
         }
 
     def _handle_coordinator_update(self) -> None:
