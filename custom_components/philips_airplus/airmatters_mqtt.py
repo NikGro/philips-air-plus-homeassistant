@@ -5,7 +5,6 @@ import asyncio
 from collections.abc import Callable
 import json
 import logging
-import re
 import secrets
 import ssl
 
@@ -13,6 +12,7 @@ import paho.mqtt.client as mqtt
 
 from .airmatters import AirCloudError, CloudConnection
 from .airmatters_model import WATER_TARGET_HUMIDITY
+from .redact import reviewed_fields, reviewed_payload
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,9 +25,11 @@ def create_ssl_context() -> ssl.SSLContext:
 class AirCloudMQTT:
     def __init__(self, connection: CloudConnection, on_state: Callable[[dict], None],
                  on_disconnect: Callable[[], None], *, ssl_context: ssl.SSLContext | None = None,
-                 client_factory=mqtt.Client, extra_modes: tuple = ()):
+                 client_factory=mqtt.Client, extra_modes: tuple = (),
+                 log_payloads: bool = False):
         self._extra_modes = tuple(extra_modes)  # model-specific mode values, see airmatters_model
         self._connection = connection
+        self._log_payloads = log_payloads
         self._on_state = on_state
         self._on_disconnect = on_disconnect
         self._loop = asyncio.get_running_loop()
@@ -120,6 +122,10 @@ class AirCloudMQTT:
                         ("/get/accepted", "/get/rejected", "/update/documents",
                          "/update/accepted", "/update/rejected")}:
             return
+        if self._log_payloads and _LOGGER.isEnabledFor(logging.DEBUG):
+            # Topic suffix only, so the device ID in the topic is not logged.
+            _LOGGER.debug("Air+ shadow message on %s: %s", topic[len(prefix):],
+                          json.dumps(reviewed_payload(payload), sort_keys=True))
         token = payload.get("clientToken")
         pending = self._pending.get(token) if isinstance(token, str) else None
         if pending and topic == prefix + "/" + pending[0] + "/rejected":
@@ -156,12 +162,12 @@ class AirCloudMQTT:
         """Debug only: register changes and desired values, so a user can capture what the app changes."""
         if not _LOGGER.isEnabledFor(logging.DEBUG) or not isinstance(state, dict):
             return
-        def regs(d):
-            return {k: v for k, v in d.items() if isinstance(k, str) and re.fullmatch(r"D0[0-9A-Z]{3,4}", k)} if isinstance(d, dict) else {}
-        reported, desired = regs(state.get("reported")), regs(state.get("desired"))
-        changed = {k: v for k, v in reported.items() if self._reported.get(k) != v}
+        reported, desired = state.get("reported"), reviewed_fields(state.get("desired"))
+        changed = reviewed_fields({k: v for k, v in reported.items() if self._reported.get(k) != v}
+                                  if isinstance(reported, dict) else None)
         if changed or desired:
-            _LOGGER.debug("Air+ shadow %s: reported changes=%s desired=%s", topic.rsplit("/", 1)[-1], changed, desired)
+            _LOGGER.debug("Air+ shadow %s: reported changes=%s desired=%s", topic.rsplit("/", 1)[-1],
+                          changed, desired)
 
     async def connect(self):
         try:
@@ -200,7 +206,15 @@ class AirCloudMQTT:
     async def read(self) -> dict:
         return await self._request("get")
 
-    async def update(self, desired: dict) -> dict:
+    async def update(self, desired: dict, writable: dict | None = None) -> dict:
+        if writable is not None:
+            # Profile-specific allow list: exact key, value and type (bool is not int).
+            if not desired or any(
+                    key not in writable or not any(type(value) is type(ok) and value == ok
+                                                   for ok in writable[key])
+                    for key, value in desired.items()):
+                raise AirCloudError("Unverified purifier command")
+            return await self._request("update", desired)
         # Restrict writable fields: power and mode (verified); D03128/D03130/D03135 only for the
         # AC3420/AC3421 controls (issue #24, tested on a real device), shapes checked below. Target humidity only 40-70 in
         # steps of 10 (issue #24: 30 and 80 end in the device's full-power mode; the app shows multiples of 10).

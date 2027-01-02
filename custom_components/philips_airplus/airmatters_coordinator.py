@@ -10,7 +10,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util.dt import utcnow
 
 from .airmatters import AirCloudAuthError, AirCloudClient, AirCloudError
-from .airmatters_model import filter_info, model_config
+from .airmatters_model import cloud_config, filter_info_for
 from .airmatters_mqtt import AirCloudMQTT, create_ssl_context
 from .const import (CONF_DEVICE_ID, CONF_DEVICE_NAME, CONF_DEVICE_UUID,
                     CONF_DEVICE_MODEL, CONF_DEVICE_TYPE, CONF_USER_ID,
@@ -29,7 +29,7 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         self.device_name = entry.data[CONF_DEVICE_NAME]
         self._client = AirCloudClient(async_get_clientsession(hass),
             entry.data.get(CONF_USER_ID, ""), entry.data.get(CONF_SIGNING_KEY, ""))
-        self._model_config = model_config(entry.data.get(CONF_DEVICE_MODEL, ""),
+        self._model_config = cloud_config(entry.data.get(CONF_DEVICE_MODEL, ""),
                                           entry.data.get(CONF_DEVICE_TYPE, ""))
         self._mqtt: AirCloudMQTT | None = None
         self._ssl_context = None
@@ -42,6 +42,16 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         self._reconnect_task: asyncio.Task | None = None
 
     @property
+    def is_read_only(self):
+        """True for models without a mapping. They are read-only."""
+        return bool(self._model_config.get("read_only"))
+
+    @property
+    def is_classic(self):
+        """Older generation using the classic CoAP keys in the cloud shadow."""
+        return self._model_config.get("protocol") == "classic"
+
+    @property
     def device_state(self):
         return dict(self._device_state)
 
@@ -51,7 +61,7 @@ class AirCloudCoordinator(DataUpdateCoordinator):
                     self._mqtt and self._mqtt.connected)
 
     def _snapshot(self):
-        return {"device_state": dict(self._device_state), "filter_info": filter_info(self._device_state),
+        return {"device_state": dict(self._device_state), "filter_info": filter_info_for(self._model_config, self._device_state),
                 "connected": self.is_connected, "last_update": utcnow()}
 
     def _state_received(self, transport, state):
@@ -81,7 +91,7 @@ class AirCloudCoordinator(DataUpdateCoordinator):
                 async with self._update_lock:
                     await self._read_device_info()
                     await self._ensure_connection()
-                    await self._mqtt.read()
+                    await self._read_shadow()
                 return
             except AirCloudAuthError:
                 await self._drop_connection()
@@ -115,7 +125,8 @@ class AirCloudCoordinator(DataUpdateCoordinator):
             transport = AirCloudMQTT(connection,
                 lambda state: self._state_received(transport, state),
                 lambda: self._disconnected(transport), ssl_context=self._ssl_context,
-                extra_modes=self._model_config.get("extra_modes", ()))
+                extra_modes=self._model_config.get("extra_modes", ()),
+                log_payloads=self.is_read_only)
             self._mqtt = transport
             try:
                 await transport.connect()
@@ -129,11 +140,15 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         if record is None:
             raise AirCloudAuthError("Purifier is no longer linked to this account")
         info = record["device_info"]
-        config = model_config(info.get("modelid", ""), info.get("type", ""))
-        if not config:
+        config = cloud_config(info.get("modelid", ""), info.get("type", ""))
+        if config.get("read_only") and self._model_config.get("name") and not self.is_read_only:
+            # A mapped entry keeps its profile if one device list lacks model or type.
             raise AirCloudError("Unsupported Air+ cloud model")
         self._model_config = config
         self._online = info.get("is_online") is True
+        if self.is_read_only:
+            _LOGGER.debug("Air+ read-only %s: account reports is_online=%s, %d device_info fields",
+                          self._model_config.get("name"), self._online, len(info))
 
     async def _async_setup(self):
         try:
@@ -143,6 +158,19 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         except AirCloudError as error:
             raise UpdateFailed(str(error)) from None
 
+    async def _read_shadow(self):
+        try:
+            await self._mqtt.read()
+        except AirCloudAuthError:
+            raise
+        except AirCloudError as error:
+            # In read-only mode an empty or rejected shadow keeps the entity. The connection
+            # stays open so pushed /update/documents messages can still arrive.
+            if not self.is_read_only or not (self._mqtt and self._mqtt.connected):
+                raise
+            _LOGGER.debug("Air+ read-only %s: shadow get failed (%s); waiting for pushed updates",
+                          self._model_config.get("name"), error)
+
     async def _async_update_data(self):
         async with self._update_lock:
             return await self._refresh_state()
@@ -151,7 +179,7 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         try:
             await self._read_device_info()
             await self._ensure_connection()
-            await self._mqtt.read()
+            await self._read_shadow()
             return self._snapshot()
         except AirCloudAuthError as error:
             await self._drop_connection()
@@ -162,6 +190,11 @@ class AirCloudCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(str(error)) from None
 
     def _get_mode_name(self, value):
+        if self.is_classic:
+            # Preset whose pattern matches the reported state.
+            state = self._device_state
+            return next((name for name, pattern in self._model_config.get("modes", {}).items()
+                         if all(state.get(key) == val for key, val in pattern.items())), PRESET_MODE_MANUAL)
         try:
             numeric = int(value)
         except (TypeError, ValueError):
@@ -170,10 +203,12 @@ class AirCloudCoordinator(DataUpdateCoordinator):
                      if mode == numeric), PRESET_MODE_MANUAL)
 
     async def _command(self, desired):
+        if self.is_read_only:
+            raise HomeAssistantError("Read-only: this model has no verified command mapping")
         if not self.is_connected:
             raise HomeAssistantError("Purifier is unavailable")
         try:
-            await self._mqtt.update(desired)
+            await self._mqtt.update(desired, self._model_config.get("writable"))
         except AirCloudError as error:
             raise HomeAssistantError(str(error)) from None
         # Update acceptance is not a physical-state confirmation. Wait for
@@ -182,12 +217,18 @@ class AirCloudCoordinator(DataUpdateCoordinator):
         return True
 
     async def set_power(self, enabled):
+        power = self._model_config.get("switch_values", {}).get("power")
+        if power:
+            shadow_key, on_value, off_value = power
+            return await self._command({shadow_key: on_value if enabled else off_value})
         return await self._command({"D03102": int(bool(enabled))})
 
     async def set_mode(self, mode):
         value = self._model_config.get("modes", {}).get(mode)
         if value is None:
             raise HomeAssistantError("Unsupported purifier mode")
+        if self.is_classic:
+            return await self._command(dict(value))
         return await self._command({"D0310C": value})
 
     async def set_property(self, key, value):
@@ -195,6 +236,16 @@ class AirCloudCoordinator(DataUpdateCoordinator):
             return await self.set_power(value)
         if key == "mode":
             return await self.set_mode(value)
+        select = self._model_config.get("selects", {}).get(key)
+        if select:
+            raw = next((raw for raw, option in select["options"].items() if option == value), None)
+            if raw is None:
+                raise HomeAssistantError("Unsupported option")
+            return await self._command({select["key"]: raw})
+        switch = self._model_config.get("switch_values", {}).get(key)
+        if switch:
+            shadow_key, on_value, off_value = switch
+            return await self._command({shadow_key: on_value if value else off_value})
         raise HomeAssistantError("Unverified purifier setting")
 
     async def set_register(self, key, value):

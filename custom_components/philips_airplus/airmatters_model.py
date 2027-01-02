@@ -8,6 +8,8 @@ from __future__ import annotations
 from copy import deepcopy
 import math
 
+from .airmatters import describe_unsupported
+
 _UNICORN = {
     "modes": {"Auto": 0, "Sleep": 17, "Turbo": 18, "Medium": 19,
               "Speed1": 1, "Speed2": 2, "Speed3": 3, "Speed4": 4, "Speed5": 5},
@@ -26,6 +28,44 @@ _UNICORN = {
 
 _WATER_PREFIXES = ("AC3420/", "AC3421/")
 
+# Older purifiers such as the AC4236 publish the classic CoAP keys (pwr, mode, om, ...) in
+# their Air+ cloud shadow. Presets, speeds and the cl, uil and aqil values follow the AC4236
+# class of kongo09/philips-airpurifier-coap and its PhilipsGenericFan base class.
+_CLASSIC_AC4236 = {
+    "protocol": "classic",
+    # preset -> keys written and matched against the reported state
+    "modes": {"Auto": {"pwr": "1", "mode": "AG"},
+              "Sleep": {"pwr": "1", "mode": "S", "om": "s"},
+              "Allergy Sleep": {"pwr": "1", "mode": "AS", "om": "as"},
+              "Speed1": {"pwr": "1", "mode": "M", "om": "1"},
+              "Speed2": {"pwr": "1", "mode": "M", "om": "2"},
+              "Turbo": {"pwr": "1", "mode": "T", "om": "t"}},
+    "speeds": ["Sleep", "Speed1", "Speed2", "Turbo"],
+    "properties": {"power": "pwr", "mode": "mode", "fan_level": "om", "pm25": "pm25",
+                   "allergen_index": "iaql", "tvoc": "tvoc", "rssi": "rssi", "error_code": "err"},
+    "sensors": ["pm25", "allergen_index", "tvoc",
+                "filter_prefilter_percentage", "filter_prefilter_hours_remaining",
+                "filter_hepa_percentage", "filter_hepa_hours_remaining",
+                "filter_carbon_percentage", "filter_carbon_hours_remaining",
+                "error_code", "rssi"],
+    "switches": ["child_lock", "display_light"],
+    # aqil is 0..100 in the CoAP definition; only these steps are offered. The ddp values are
+    # the CoAP map of the models with a gas sensor (0 IAI, 1 PM2.5, 2 gas), because the AC4236
+    # reports and accepts 2.
+    "selects": {"preferred_index": {"key": "ddp", "icon": "mdi:monitor-eye",
+                                    "options": {"0": "allergen_index", "1": "pm25", "2": "gas"}},
+                "display_brightness": {"key": "aqil", "icon": "mdi:brightness-6",
+                                       "options": {0: "0", 25: "25", 50: "50", 75: "75", 100: "100"}}},
+    "switch_values": {"power": ["pwr", "1", "0"], "child_lock": ["cl", True, False],
+                      "display_light": ["uil", "1", "0"]},
+    # the only keys and values ever written for this profile
+    "writable": {"pwr": ["0", "1"], "mode": ["AG", "S", "AS", "M", "T"],
+                 "om": ["s", "as", "1", "2", "t"], "cl": [True, False], "uil": ["0", "1"],
+                 "aqil": [0, 25, 50, 75, 100], "ddp": ["0", "1", "2"]},
+    "buttons": [],
+}
+
+
 # cloud type -> {accepted model prefix: device name}. Type and model must match as a pair.
 _SUPPORTED = {
     "Unicorn": {
@@ -41,6 +81,8 @@ _SUPPORTED = {
     "Cobra": {"AC2221/": "Philips PureProtect Quiet 2200 Series"},
     # Issue #36: Series 5000 humidifier, from the reporter's own device logs.
     "Stargazer": {"HU5710/": "Philips Humidifier 5000 Series"},
+    # Classic CoAP keys in the cloud shadow, see _CLASSIC_AC4236.
+    "AC4236": {"AC4236/": "Philips AC4236"},
 }
 
 _STARGAZER = {
@@ -60,6 +102,9 @@ _STARGAZER = {
     # Writes other than power and mode are not verified from Home Assistant on this model.
     "buttons": [], "switches": [],
 }
+
+# cloud type -> profile; other types use _UNICORN
+_PROFILES = {"Stargazer": _STARGAZER, "AC4236": _CLASSIC_AC4236}
 
 # Target humidity the AC3420/AC3421 accept (issue #24: 30 and 80 end in the device's full-power mode).
 WATER_TARGET_HUMIDITY = (40, 50, 60, 70)
@@ -108,7 +153,7 @@ def model_config(model: str, device_type: str) -> dict:
     name = next((n for prefix, n in supported.items() if model.startswith(prefix)), None)
     if name is None:
         return {}
-    config = deepcopy(_STARGAZER if device_type == "Stargazer" else _UNICORN)
+    config = deepcopy(_PROFILES.get(device_type, _UNICORN))
     config["name"] = f"{name} ({model})"
     if model.startswith(_WATER_PREFIXES):
         # Issue #24: D03240 is a 16-bit signed bitmask: 0 ok, 0x8000 tank removed, 0xC100 tank empty
@@ -118,6 +163,53 @@ def model_config(model: str, device_type: str) -> dict:
         config["sensors"] = [*config["sensors"], "water_tank", *WATER_REGISTERS, "wick_percentage"]
         config["controls"] = ["target_humidity", "fan_mode", "fan_speed", "light_mode", "beep", "light_brightness"]
     return config
+
+
+def read_only_config(model: str, device_type: str) -> dict:
+    """Read-only profile for cloud models without a verified register layout.
+
+    No modes, properties or controls are mapped, so no command can be sent. The
+    coordinator only collects the reported shadow so a mapping can be written later.
+    """
+    label = describe_unsupported({"modelid": model, "type": device_type})
+    return {"name": f"Philips {label}", "read_only": True,
+            "modes": {}, "properties": {}, "sensors": [], "buttons": [], "switches": []}
+
+
+def cloud_config(model: str, device_type: str) -> dict:
+    """Verified mapping if known, otherwise the read-only profile."""
+    return model_config(model, device_type) or read_only_config(model, device_type)
+
+
+CLASSIC_FILTERS = (("prefilter", "fltsts0", "flttotal0", None),
+                    ("hepa", "fltsts1", "flttotal1", "fltt1"),
+                    ("carbon", "fltsts2", "flttotal2", "fltt2"))
+_NOT_FITTED = 65535  # reported for both values when a filter slot is not fitted (type "none")
+
+
+def classic_filter_info(state: dict) -> dict:
+    """Hours left and percentage per filter, as the CoAP integration computes them."""
+    output = {}
+    for kind, remaining, nominal, type_key in CLASSIC_FILTERS:
+        try:
+            left, total = float(state[remaining]), float(state[nominal])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if (not math.isfinite(total) or not math.isfinite(left) or total <= 0 or left < 0
+                or total == _NOT_FITTED or left == _NOT_FITTED
+                or (type_key and state.get(type_key) == "none")):
+            continue
+        output.update({f"{kind}_hours_total": total, f"{kind}_hours_remaining": left,
+                       f"{kind}_percentage": round(min(100, left / total * 100))})
+        if type_key and isinstance(state.get(type_key), str):
+            output[f"{kind}_type"] = state[type_key]
+    return output
+
+
+def filter_info_for(config: dict, state: dict) -> dict:
+    if config.get("protocol") == "classic":
+        return classic_filter_info(state)
+    return filter_info(state)
 
 
 def filter_info(state: dict) -> dict:

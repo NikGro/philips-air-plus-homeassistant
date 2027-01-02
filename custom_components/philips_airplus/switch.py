@@ -30,6 +30,18 @@ ALL_SWITCH_DESCRIPTIONS: dict[str, SwitchEntityDescription] = {
         translation_key="led",
         icon="mdi:led-off",          # or "mdi:led-on"
     ),
+    "child_lock": SwitchEntityDescription(
+        key="child_lock",
+        translation_key="child_lock",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:lock",
+    ),
+    "display_light": SwitchEntityDescription(
+        key="display_light",
+        translation_key="display_light",
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:lightbulb-outline",
+    ),
 }
 
 
@@ -123,6 +135,12 @@ class PhilipsAirplusSwitch(CoordinatorEntity, SwitchEntity):
         """Return True if the switch is on."""
         if not self.coordinator.data:
             return None
+        switch = self.coordinator._model_config.get("switch_values", {}).get(self.entity_description.key)
+        if switch:
+            value = self.coordinator.data.get("device_state", {}).get(switch[0])
+            if value is None:
+                return None
+            return value == switch[1]
         if self.entity_description.key == "led":
             raw_id = self.coordinator._model_config.get("properties", {}).get("led_on")
         else:

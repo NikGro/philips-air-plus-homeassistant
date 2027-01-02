@@ -195,7 +195,7 @@ async def test_coordinator_fan_and_sensors_use_correct_power_and_filters(tmp_pat
         assert sensor.native_value == 71.2
         with patch.object(coordinator, 'async_request_refresh', AsyncMock()):
             await fan.async_turn_off()
-            created[0].update.assert_awaited_once_with({'D03102': 0})
+            created[0].update.assert_awaited_once_with({'D03102': 0}, None)
             assert fan.is_on  # desired acceptance does not assert physical state
         created[0].connected = False
         await coordinator._async_update_data()
@@ -390,7 +390,7 @@ async def test_coordinator_builds_ssl_context_in_executor_once(tmp_path):
         coordinator = AirCloudCoordinator(hass, config)
     coordinator._client.connection = AsyncMock(return_value=CONNECTION)
     contexts = []
-    def factory(connection, on_state, on_disconnect, *, ssl_context=None, extra_modes=()):
+    def factory(connection, on_state, on_disconnect, *, ssl_context=None, extra_modes=(), log_payloads=False):
         contexts.append(ssl_context)
         transport = Mock(connected=False); transport.connect = AsyncMock(); transport.close = AsyncMock()
         return transport

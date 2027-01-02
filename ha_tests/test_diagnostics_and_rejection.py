@@ -1,4 +1,4 @@
-"""Debug mode: rejected devices show type and model, diagnostics redact everything identifying."""
+"""Debug mode: unmapped devices log only type and model, diagnostics show reviewed fields only."""
 import json
 import logging
 from unittest.mock import AsyncMock, Mock, patch
@@ -28,15 +28,16 @@ async def _otp(tmp_path, devices):
 
 
 @pytest.mark.asyncio
-async def test_rejected_device_shows_and_logs_only_type_and_model(tmp_path, caplog):
+async def test_unmapped_device_is_offered_and_logs_only_type_and_model(tmp_path, caplog):
     with caplog.at_level(logging.WARNING):
         result = await _otp(tmp_path, [WATER])
-    assert result['type'] == 'abort' and result['reason'] == 'unsupported_model'
-    assert result['description_placeholders'] == {'devices': 'AC3421/13 (type Water)'}
+    assert result['type'] == 'form' and result['step_id'] == 'select_device'
     text = caplog.text
-    assert 'AC3421/13 (type Water)' in text
+    assert 'AC3421/13 (type Water)' in text and 'read-only' in text
     for secret in ('secret_device_id_123', 'Kitchen Water', 'AA:BB:CC:DD:EE:FF', 'owner@example.com', 'test_uid'):
-        assert secret not in text and secret not in json.dumps(result, default=str)
+        assert secret not in text
+    for secret in ('secret_device_id_123', 'AA:BB:CC:DD:EE:FF', 'owner@example.com', 'test_uid'):
+        assert secret not in json.dumps(result, default=str)
 
 
 @pytest.mark.asyncio
@@ -54,7 +55,7 @@ def test_describe_unsupported_never_passes_through_odd_values():
 
 
 @pytest.mark.asyncio
-async def test_diagnostics_report_redacts_identifiers_and_keeps_register_values(tmp_path):
+async def test_diagnostics_report_drops_identifiers_and_keeps_reviewed_values(tmp_path):
     hass = HomeAssistant(str(tmp_path)); config = entry()
     with patch('custom_components.philips_airplus.airmatters_coordinator.async_get_clientsession', return_value=Mock()):
         coordinator = AirCloudCoordinator(hass, config)
@@ -69,7 +70,8 @@ async def test_diagnostics_report_redacts_identifiers_and_keeps_register_values(
     assert report['model'] == 'AC3220/10' and report['cloud_type'] == 'Unicorn' and report['model_supported'] is True
     assert report['setup_option'] == AUTH_MODE_AIRPLUS_CLOUD
     assert report['shadow']['D03102'] == 1 and report['shadow']['D0520D'] == 451
-    assert 'D99999' in report['shadow_fields_not_in_model_mapping']
+    assert 'D99999' not in flat and report['shadow_fields_omitted'] == 6
+    assert 'entry' not in report
     assert 'D03102' not in report['shadow_fields_not_in_model_mapping']
     assert report['integration_version'] and report['home_assistant_version']
 

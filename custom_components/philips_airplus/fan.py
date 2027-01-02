@@ -12,7 +12,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util.percentage import (
+    ordered_list_item_to_percentage,
+    percentage_to_ordered_list_item,
+)
 
+from .redact import reviewed_value
 from .const import (
     DOMAIN,
     PRESET_MODE_MANUAL,
@@ -43,6 +48,8 @@ async def async_setup_entry(
     def _try_add() -> None:
         nonlocal _added
         if _added or not coordinator._model_config.get("name"):
+            return
+        if coordinator._model_config.get("read_only"):
             return
         _added = True
         async_add_entities([PhilipsAirplusFan(coordinator, entry)])
@@ -97,6 +104,41 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         return self.coordinator.is_connected
 
     @property
+    def _speeds(self) -> list[str]:
+        return list(self.coordinator._model_config.get("speeds", []))
+
+    @property
+    def supported_features(self) -> FanEntityFeature:
+        features = self._attr_supported_features
+        if self._speeds:
+            features |= FanEntityFeature.SET_SPEED
+        return features
+
+    @property
+    def speed_count(self) -> int:
+        return len(self._speeds) or 100
+
+    @property
+    def percentage(self) -> int | None:
+        """Only for profiles with ordered speed presets (classic cloud profile)."""
+        if not self._speeds:
+            return None
+        if not self.is_on:
+            return 0
+        preset = self.coordinator._get_mode_name(self._get_device_property(PROP_MODE))
+        if preset not in self._speeds:
+            return None
+        return ordered_list_item_to_percentage(self._speeds, preset)
+
+    async def async_set_percentage(self, percentage: int) -> None:
+        if not self._speeds:
+            return
+        if percentage == 0:
+            await self.async_turn_off()
+            return
+        await self.coordinator.set_mode(percentage_to_ordered_list_item(self._speeds, percentage))
+
+    @property
     def is_on(self) -> bool:
         """Read the power register selected by the backend/model mapping."""
         power = self._get_device_property(PROP_POWER_FLAG)
@@ -148,6 +190,9 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         **kwargs: Any,
     ) -> None:
         """Turn on the fan."""
+        if percentage and self._speeds and preset_mode is None:
+            await self.async_set_percentage(percentage)
+            return
         await self.coordinator.set_power(True)
         if preset_mode is not None:
             await self.async_set_preset_mode(preset_mode)
@@ -166,7 +211,8 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         
         raw_mode = self._get_device_property(PROP_MODE)
         if raw_mode is not None:
-            attributes["raw_mode"] = raw_mode
+            mode_key = self.coordinator._model_config.get("properties", {}).get(PROP_MODE)
+            attributes["raw_mode"] = reviewed_value(mode_key, raw_mode)
         
         attributes["connected"] = self.coordinator.is_connected
         
